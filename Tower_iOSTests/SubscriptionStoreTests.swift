@@ -1,0 +1,186 @@
+//
+// Copyright (c) 2026 valo.media GmbH
+// All rights reserved.
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as
+// published by the Free Software Foundation, either version 3 of the
+// License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+
+import StoreKit
+import StoreKitTest
+import XCTest
+
+@testable import Tower_iOS
+
+final class SubscriptionStoreTests: XCTestCase {
+
+    @MainActor
+    func testPurchasesAndUpgradesAllThreeTiers() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let store = try makeStore()
+        await store.loadProducts()
+        XCTAssertEqual(store.products.count, 3)
+        XCTAssertNil(store.productError)
+        XCTAssertTrue(store.products.values.allSatisfy { $0.subscription?.introductoryOffer == nil })
+
+        for tier in PricingTier.allCases {
+            await store.purchase(tier)
+            try await waitForTier(tier, in: store)
+            XCTAssertFalse(store.isProcessingPurchase)
+            XCTAssertNil(store.pricingPrompt)
+        }
+    }
+
+    @MainActor
+    func testRestoreDoesNotRequireProductPrices() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        try session.buyProduct(productIdentifier: PricingTier.basic.productID)
+        let store = try makeStore()
+
+        await store.restorePurchases()
+        try await waitForTier(.basic, in: store)
+
+        XCTAssertTrue(store.products.isEmpty)
+        XCTAssertEqual(store.profileDescription, "Basic")
+        XCTAssertFalse(store.isProcessingPurchase)
+        XCTAssertNil(store.pricingPrompt)
+    }
+
+    @MainActor
+    func testRefundUpdatesOwnershipWithoutPricingScreen() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let store = try makeStore()
+        await store.loadProducts()
+        await store.purchase(.mini)
+        try await waitForTier(.mini, in: store)
+        let transaction = try XCTUnwrap(session.allTransactions().last)
+
+        try session.refundTransaction(identifier: transaction.identifier)
+        try await waitForTier(nil, in: store)
+
+        XCTAssertEqual(store.profileDescription, "Kostenlos")
+        XCTAssertEqual(store.pricingPrompt, .trialExpired)
+    }
+
+    @MainActor
+    func testDisablingRenewalKeepsEntitlementUntilExpiration() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let store = try makeStore()
+        await store.loadProducts()
+        await store.purchase(.mini)
+        try await waitForTier(.mini, in: store)
+        let transaction = try XCTUnwrap(session.allTransactions().last)
+
+        try session.disableAutoRenewForTransaction(identifier: transaction.identifier)
+        await store.refresh()
+        XCTAssertEqual(store.activeTier, .mini)
+
+        try session.expireSubscription(productIdentifier: PricingTier.mini.productID)
+        await store.refresh()
+        try await waitForTier(nil, in: store)
+        XCTAssertEqual(store.pricingPrompt, .trialExpired)
+    }
+
+    @MainActor
+    func testPendingApprovalUpdatesAfterFreeContinuation() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        session.askToBuyEnabled = true
+        let store = try makeStore()
+        await store.loadProducts()
+        await store.refresh()
+
+        await store.purchase(.mini)
+        XCTAssertNil(store.activeTier)
+        XCTAssertNotNil(store.billingMessage)
+        XCTAssertFalse(store.isProcessingPurchase)
+        store.continueWithoutPurchase()
+        XCTAssertNil(store.pricingPrompt)
+
+        let transaction = try XCTUnwrap(session.allTransactions().last)
+        try session.approveAskToBuyTransaction(identifier: transaction.identifier)
+        try await waitForTier(.mini, in: store)
+    }
+
+    @MainActor
+    func testCancelledPurchaseDoesNotGrantEntitlementOrShowError() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        let store = try makeStore()
+        await store.loadProducts()
+        _ = try XCTUnwrap(store.product(for: .mini))
+
+        await store.purchase(.mini)
+
+        XCTAssertNil(store.activeTier)
+        XCTAssertNil(store.billingMessage)
+        XCTAssertFalse(store.isProcessingPurchase)
+    }
+
+    @MainActor
+    func testFailedPurchaseCanBeRetried() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
+        let store = try makeStore()
+        await store.loadProducts()
+        _ = try XCTUnwrap(store.product(for: .mini))
+
+        await store.purchase(.mini)
+        XCTAssertNil(store.activeTier)
+        XCTAssertNotNil(store.billingMessage)
+        XCTAssertFalse(store.isProcessingPurchase)
+
+        try await session.setSimulatedError(nil, forAPI: .purchase)
+        await store.purchase(.mini)
+        try await waitForTier(.mini, in: store)
+        XCTAssertNil(store.billingMessage)
+    }
+
+    private func makeSession() throws -> SKTestSession {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Subscriptions", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.clearTransactions()
+        session.disableDialogs = true
+        addTeardownBlock {
+            try await session.setSimulatedError(nil, forAPI: .purchase)
+        }
+        return session
+    }
+
+    @MainActor
+    private func makeStore() throws -> SubscriptionStore {
+        let domainName = "SubscriptionStoreTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domainName))
+        defaults.set("1.0", forKey: "version_preference")
+        addTeardownBlock { defaults.removePersistentDomain(forName: domainName) }
+        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults, domainName: domainName))
+    }
+
+    /// Wait for StoreKit's asynchronous listener, without refreshing ownership on its behalf.
+    @MainActor
+    private func waitForTier(_ tier: PricingTier?, in store: SubscriptionStore) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        while store.activeTier != tier && Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(store.activeTier, tier)
+    }
+
+}

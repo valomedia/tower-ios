@@ -71,6 +71,25 @@
   keep them in the installed app's preferences or iOS Settings after installation,
   not in source-controlled files.
 
+## Subscriptions
+
+- Calls must remain available on the free tier;
+  pricing offers never gate calling or count minutes.
+- Initialize `SubscriptionStatus` before writing version/build preferences in app startup.
+  Those persisted keys distinguish legacy installs (expired trial) from fresh installs.
+- `SubscriptionStore` owns app-lifetime StoreKit observation.
+  Derive paid status only from verified current entitlements,
+  not from local trial or pricing-dismissal flags.
+- `Tower_iOSTests/Subscriptions.storekit` contains test-only prices and subscription grouping.
+  It is bundled only with unit tests and is not the production App Store catalog.
+  `SubscriptionStoreTests` activates it explicitly with `SKTestSession`;
+  do not enable it in the shared app launch scheme.
+- Before release, verify sandbox purchases/restoration for the real catalog,
+  introductory-offer eligibility,
+  VoiceOver purchase/free-continuation controls,
+  and expiry while a call or another sheet is open.
+  Confirm calls remain usable after free selection, purchase failure, and pending approval.
+
 ## Verification
 
 - For code changes, run the Xcode unit-test command above on macOS when Xcode is available.

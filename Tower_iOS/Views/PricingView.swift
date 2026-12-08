@@ -41,8 +41,13 @@ struct PricingView<Header: View, Footer: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PricingViewLayout.contentSpacing) {
                 header
+                if !subscriptions.profileDescription.isEmpty {
+                    Text("Dein Tarif: \(subscriptions.profileDescription)")
+                        .font(.headline)
+                }
                 freeMinutes
                 pricingTiers
+                purchaseSupport
                 guarantee
                 footer
             }
@@ -51,10 +56,18 @@ struct PricingView<Header: View, Footer: View>: View {
         .navigationTitle("Preise")
         .navigationBarTitleDisplayMode(.inline)
         .dynamicTypeSize(...DynamicTypeSize.accessibility4)
-        .task { await pricingProducts.load() }
+        .task { await subscriptions.loadProducts() }
+        .onChange(of: subscriptions.activeTier) { tier in
+            if tier != nil { dismiss() }
+        }
+        .onChange(of: subscriptions.billingMessage) { message in
+            guard let message, !message.isEmpty else { return }
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
     }
 
-    @StateObject private var pricingProducts = PricingProducts()
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+    @Environment(\.dismiss) private var dismiss
 
     init(
         @ViewBuilder header: () -> Header,
@@ -65,30 +78,62 @@ struct PricingView<Header: View, Footer: View>: View {
     }
 
     private var freeMinutes: some View {
-        Label("5 Freiminuten jeden Monat – auch ohne Abo", systemImage: "gift")
-            .font(.headline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: PricingViewLayout.infoCardCornerRadius))
+        VStack(alignment: .leading, spacing: PricingViewLayout.tierSpacing) {
+            Label("5 Freiminuten jeden Monat – auch ohne Abo", systemImage: "gift")
+                .font(.headline)
+            if subscriptions.activeTier == nil {
+                Button("Kostenlos fortfahren") {
+                    subscriptions.continueWithoutPurchase()
+                    dismiss()
+                }
+                .buttonStyle(.darkModeAwareProminent)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: PricingViewLayout.infoCardCornerRadius))
     }
 
     private var pricingTiers: some View {
         VStack(spacing: PricingViewLayout.tierSpacing) {
-            if let errorMessage = pricingProducts.errorMessage {
+            if let errorMessage = subscriptions.productError {
                 Text(errorMessage)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Preise erneut laden") {
+                    Task { await subscriptions.loadProducts() }
+                }
+                .disabled(subscriptions.isLoadingProducts)
             }
 
             ForEach(PricingTier.allCases) { tier in
-                PricingTierView(
-                    tier: tier,
-                    product: pricingProducts.product(for: tier),
-                    hasLoadedProducts: pricingProducts.hasLoaded
-                )
+                PricingTierView(tier: tier)
             }
         }
+    }
+
+    private var purchaseSupport: some View {
+        VStack(alignment: .leading, spacing: PricingViewLayout.tierSpacing) {
+            if subscriptions.isProcessingPurchase {
+                ProgressView("Kauf wird bearbeitet…")
+            }
+            if let message = subscriptions.billingMessage {
+                Text(message)
+            }
+            Button("Käufe wiederherstellen") {
+                Task { await subscriptions.restorePurchases() }
+            }
+            .disabled(subscriptions.isProcessingPurchase)
+            Link("Abonnement verwalten", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
+            Text("Abos verlängern sich automatisch monatlich, bis du sie im App Store kündigst. "
+                 + "Kostenlos fortzufahren kündigt kein bestehendes Abo.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Link("AGB", destination: URL(string: "https://tower-assist.de/agb/")!)
+            Link("Datenschutz", destination: URL(string: "https://tower-assist.de/datenschutzerklaerung/")!)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var guarantee: some View {
@@ -122,8 +167,10 @@ private struct PricingTierView: View {
     // MARK: - Properties
 
     let tier: PricingTier
-    let product: Product?
-    let hasLoadedProducts: Bool
+
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    private var product: Product? { subscriptions.product(for: tier) }
 
     var body: some View {
         HStack(alignment: .top, spacing: Layout.cardSpacing) {
@@ -152,6 +199,12 @@ private struct PricingTierView: View {
                     Text(priceText)
                         .font(.headline)
                 }
+
+                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "\(displayName) abonnieren") {
+                    Task { await subscriptions.purchase(tier) }
+                }
+                .buttonStyle(.darkModeAwareProminent)
+                .disabled(product == nil || subscriptions.isProcessingPurchase || subscriptions.activeTier == tier)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -173,13 +226,16 @@ private struct PricingTierView: View {
     }
 
     private var priceText: String {
-        guard let product else { return hasLoadedProducts ? "Preis nicht verfügbar" : "Preis wird geladen…" }
+        guard let product else {
+            return subscriptions.hasLoadedProducts ? "Preis nicht verfügbar" : "Preis wird geladen…"
+        }
         let prefix = introductoryOfferText == nil ? "" : "Danach "
         return "\(prefix)\(product.displayPrice) pro Monat"
     }
 
     private var introductoryOfferText: String? {
-        guard let offer = product?.subscription?.introductoryOffer else { return nil }
+        guard subscriptions.eligibleIntroductoryOffers.contains(tier.productID),
+              let offer = product?.subscription?.introductoryOffer else { return nil }
 
         switch offer.paymentMode {
             case .freeTrial:

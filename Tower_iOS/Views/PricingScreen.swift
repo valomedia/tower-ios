@@ -55,6 +55,7 @@ class PricingScreen_Previews: PreviewProvider {
     static var previews: some View {
         NavigationView {
             PricingScreen()
+                .environmentObject(SubscriptionStore())
         }
     }
 

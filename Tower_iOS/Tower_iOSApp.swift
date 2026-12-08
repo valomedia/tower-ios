@@ -23,16 +23,19 @@ import AVFoundation
 
 // MARK: Tower_iOSApp
 
-@main struct Tower_iOSApp: App {
+@main
+@MainActor
+struct Tower_iOSApp: App {
 
     // MARK: - Life cycle methods
 
     /// Constructor.
     ///
-    /// This is the first thing that runs when the app starts up.  Currently the only thing it does is setting a few
-    /// title items in the Settings.bundle to reflect the parameters this app was built with.
-    ///
+    /// Migrate trial state before overwriting the previous installation's version metadata.
+    /// Then configure the public settings metadata and audio session.
     init() {
+        let status = SubscriptionStatus()
+        _subscriptions = StateObject(wrappedValue: SubscriptionStore(status: status))
         Settings.namePreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as! String
         Settings.identifierPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleIdentifier") as! String
         Settings.versionPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
@@ -52,9 +55,12 @@ import AVFoundation
 
     // MARK: - Properties
 
+    @StateObject private var subscriptions: SubscriptionStore
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(subscriptions)
         }
     }
 

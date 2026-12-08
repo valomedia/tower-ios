@@ -89,12 +89,12 @@ struct ContentView: View {
             .sheet(item: $env.errorWrapper, onDismiss: login) { errorWrapper in
                 ErrorView(errorWrapper: errorWrapper)
             }
-            .sheet(isPresented: $isPresentingCallSheet) {
-                CallSheet(onCallEnd: startTrialAfterFirstCall)
+            .sheet(isPresented: $isPresentingCallSheet, onDismiss: presentPricingIfNeeded) {
+                CallSheet(onCallEnd: subscriptions.startTrialAfterCall)
                     .interactiveDismissDisabled()
             }
-            .sheet(isPresented: $isPresentingPricingSheet, onDismiss: markTrialPricingAsSeen) {
-                PricingSheet()
+            .sheet(isPresented: $isPresentingPricingSheet, onDismiss: acknowledgePricing) {
+                PricingSheet(prompt: presentedPricingPrompt)
             }
             .sheet(isPresented: $isPresentingOnboardingSheet, onDismiss: login) {
                 OnboardingSheet().interactiveDismissDisabled()
@@ -102,22 +102,34 @@ struct ContentView: View {
             .sheet(isPresented: $isPresentingSignupSheet, onDismiss: login) {
                 SignupSheet().interactiveDismissDisabled()
             }
-            .sheet(isPresented: $isPresentingOpeningHours) {
+            .sheet(isPresented: $isPresentingOpeningHours, onDismiss: presentPricingIfNeeded) {
                 OpeningHoursSheet(openingHours)
             }
             .sheet(isPresented: $isPresentingUpdatePrompt, onDismiss: login) {
                 UpdatePrompt().interactiveDismissDisabled()
             }
-            .onChange(of: isPresentingCallSheet) { isPresentingCallSheet in
-                if !isPresentingCallSheet { presentPricingAfterFirstCallIfNeeded() }
-            }
-            .onChange(of: phase) { phase in
-                if (phase == .active && env.errorWrapper == nil) { login() }
+            .onChange(of: subscriptions.pricingPrompt) { _ in presentPricingIfNeeded() }
+            .task(id: phase) {
+                guard phase == .active else { return }
+                login()
+                // Refresh local entitlements and trial days while open, as well as on foreground.
+                while !Task.isCancelled {
+                    await subscriptions.refresh()
+                    presentPricingIfNeeded()
+                    do { try await Task.sleep(for: .seconds(60)) }
+                    catch { return }
+                }
             }
             .environmentObject(env)
     }
 
     @StateObject private var env = TowerEnvironment()
+
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    @State private var isLoggingIn = false
+
+    @State private var loginDeferredByPricing = false
 
     @State private var isPresentingCallSheet = false
 
@@ -131,7 +143,7 @@ struct ContentView: View {
 
     @State private var isPresentingPricingSheet = false
 
-    @State private var shouldPresentPricingAfterCall = false
+    @State private var presentedPricingPrompt: SubscriptionStatus.PricingPrompt = .trialStarted
 
     @State private var openingHours: String = ""
 
@@ -150,36 +162,47 @@ struct ContentView: View {
 
     // MARK: - Methods
 
-    private func startTrialAfterFirstCall() {
-        let didStartTrial = SubscriptionStatus.startTrialIfNeeded()
-        shouldPresentPricingAfterCall = didStartTrial && !SubscriptionStatus.hasSeenTrialPricing
+    private var isPresentingModal: Bool {
+        isPresentingCallSheet || isPresentingSignupSheet || isPresentingOnboardingSheet
+            || isPresentingPricingSheet || isPresentingUpdatePrompt || isPresentingOpeningHours
+            || env.errorWrapper != nil
     }
 
-    private func presentPricingAfterFirstCallIfNeeded() {
-        guard shouldPresentPricingAfterCall else { return }
-        shouldPresentPricingAfterCall = false
+    private func presentPricingIfNeeded() {
+        guard phase == .active, !isLoggingIn, !isPresentingModal, !subscriptions.isProcessingPurchase,
+              let prompt = subscriptions.pricingPrompt else { return }
+        presentedPricingPrompt = prompt
         isPresentingPricingSheet = true
     }
 
-    private func markTrialPricingAsSeen() {
-        SubscriptionStatus.hasSeenTrialPricing = true
-        login()
+    private func acknowledgePricing() {
+        subscriptions.acknowledge(presentedPricingPrompt)
+        // The welcome sheet may have updated to the expired offer while it was open.
+        if subscriptions.trial == .expired { subscriptions.acknowledge(.trialExpired) }
+        // Resume only a startup/foreground request that pricing actually interrupted.
+        if loginDeferredByPricing { login() }
     }
 
     private func login() {
-        Task {
-            guard !isPresentingCallSheet 
-                && !isPresentingSignupSheet
-                && !isPresentingOnboardingSheet
-                && !isPresentingPricingSheet
-                && !isPresentingUpdatePrompt
-            else { return }
+        Task { @MainActor in
+            guard !isLoggingIn else { return }
+            guard !isPresentingModal else {
+                if isPresentingPricingSheet { loginDeferredByPricing = true }
+                return
+            }
+            loginDeferredByPricing = false
+            isLoggingIn = true
+            defer {
+                isLoggingIn = false
+                presentPricingIfNeeded()
+            }
             isConnected = false
             isPresentingOpeningHours = false
 
             do {
                 // First make sure we can talk to the server.
                 let indexResponse = try await TowerApi.index()
+                guard !isPresentingModal else { return }
 
                 // We can talk to the server, check whether the user needs to update before making a call.
                 let apiMajorVersion = indexResponse.apiVersion.split(separator: ".").first.flatMap { Int($0) }
@@ -191,6 +214,7 @@ struct ContentView: View {
                 if UUID(uuidString: Settings.userIdPreference) == nil {
                     Settings.userIdPreference = (try await TowerApi.registerUser()).userId.uuidString
                 }
+                guard !isPresentingModal else { return }
                 isConnected = true
 
                 // If we don't have permissions prompt the user for permissions (and welcome them if they are new).
@@ -212,11 +236,6 @@ struct ContentView: View {
 
                 guard !isPresentingSignupSheet else { return }
 
-                if SubscriptionStatus.hasStartedTrial && !SubscriptionStatus.hasSeenTrialPricing {
-                    isPresentingPricingSheet = true
-                    return
-                }
-
                 // Show What's New tab once per version if there are new entries.
                 if WhatsNewEntry.isUnread {
                     selectedTab = .whatsNew
@@ -228,15 +247,13 @@ struct ContentView: View {
                 guard !isPresentingOpeningHours else { return }
             }
             catch {
-                Task { @MainActor in
-                    env.errorWrapper = ErrorWrapper(
-                        error: error,
-                        guidance: """
-                            Bitte überprüfe, ob du mit dem Internet verbunden bist. Wenn das Problem nicht an deiner \
-                            Internetverbindung liegt, gibt es möglicherweise ein vorrübergehendes Problem mit dem \
-                            Fernassistenz-Service. In diesem Fall versuche es bitte später noch einmal.
-                            """)
-                }
+                env.errorWrapper = ErrorWrapper(
+                    error: error,
+                    guidance: """
+                        Bitte überprüfe, ob du mit dem Internet verbunden bist. Wenn das Problem nicht an deiner \
+                        Internetverbindung liegt, gibt es möglicherweise ein vorrübergehendes Problem mit dem \
+                        Fernassistenz-Service. In diesem Fall versuche es bitte später noch einmal.
+                        """)
             }
         }
     }
@@ -251,6 +268,7 @@ class ContentView_Previews: PreviewProvider {
 
     static var previews: some View {
         ContentView()
+            .environmentObject(SubscriptionStore())
     }
 
 }

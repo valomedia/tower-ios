@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E16300022E00000100000001 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300012E00000100000001 /* SubscriptionStore.swift */; };
+		E16300042E00000100000001 /* SubscriptionStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300032E00000100000001 /* SubscriptionStatusTests.swift */; };
+		E16300062E00000100000001 /* SubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300052E00000100000001 /* SubscriptionStoreTests.swift */; };
+		E16300082E00000100000001 /* Subscriptions.storekit in Resources */ = {isa = PBXBuildFile; fileRef = E16300072E00000100000001 /* Subscriptions.storekit */; };
 		1420B18B2DC3BE3C00FA491B /* ContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1420B18A2DC3BE3400FA491B /* ContactView.swift */; };
 		14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 14574E082DD610C9000BB638 /* camera-switch-tone.mp3 */; };
 		14574E0B2DD61218000BB638 /* AVPlayerItem+cameraSwitchTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14574E0A2DD611F2000BB638 /* AVPlayerItem+cameraSwitchTone.swift */; };
@@ -151,6 +155,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E16300012E00000100000001 /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStore.swift; sourceTree = "<group>"; };
+		E16300032E00000100000001 /* SubscriptionStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStatusTests.swift; sourceTree = "<group>"; };
+		E16300052E00000100000001 /* SubscriptionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStoreTests.swift; sourceTree = "<group>"; };
+		E16300072E00000100000001 /* Subscriptions.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Subscriptions.storekit; sourceTree = "<group>"; };
 		1270353A5A25954DBD14923E /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		12951A18D2A6A277AC687368 /* Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; path = "Target Support Files/Pods-Tower_iOS-Tower_iOSUITests/Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1420B18A2DC3BE3400FA491B /* ContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactView.swift; sourceTree = "<group>"; };
@@ -350,6 +358,7 @@
 				E9E97F1B5AB45A46393533FC /* PreviewProvider+env.swift */,
 				E9E97EBFD1B3060D27E32B34 /* TowerApi.swift */,
 				E9E9700F363770A1847466DE /* TowerEnvironment.swift */,
+				E16300012E00000100000001 /* SubscriptionStore.swift */,
 			);
 			path = Controllers;
 			sourceTree = "<group>";
@@ -362,6 +371,9 @@
 				A10000000000000000000005 /* RegexExtensionTests.swift */,
 				A10000000000000000000007 /* SequenceExtensionTests.swift */,
 				A10000000000000000000009 /* UserTests.swift */,
+				E16300032E00000100000001 /* SubscriptionStatusTests.swift */,
+				E16300052E00000100000001 /* SubscriptionStoreTests.swift */,
+				E16300072E00000100000001 /* Subscriptions.storekit */,
 			);
 			path = Tower_iOSTests;
 			sourceTree = "<group>";
@@ -674,6 +686,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E16300082E00000100000001 /* Subscriptions.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -852,6 +865,8 @@
 				A10000000000000000000006 /* RegexExtensionTests.swift in Sources */,
 				A10000000000000000000008 /* SequenceExtensionTests.swift in Sources */,
 				A10000000000000000000010 /* UserTests.swift in Sources */,
+				E16300042E00000100000001 /* SubscriptionStatusTests.swift in Sources */,
+				E16300062E00000100000001 /* SubscriptionStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -874,6 +889,7 @@
 				E20400062E00000100000001 /* PricingView.swift in Sources */,
 				E20400022E00000100000001 /* PricingTier.swift in Sources */,
 				E20400042E00000100000001 /* SubscriptionStatus.swift in Sources */,
+				E16300022E00000100000001 /* SubscriptionStore.swift in Sources */,
 				E1B5A6A22D2B38A00021D8CE /* ClientInfo.swift in Sources */,
 				E18C490E2D41A0BA00C40146 /* UserProfile.swift in Sources */,
 				E9E97475D6643D80F248B3A7 /* Wrapper.swift in Sources */,

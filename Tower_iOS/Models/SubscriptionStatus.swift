@@ -20,40 +20,103 @@ import Foundation
 
 // MARK: SubscriptionStatus
 
-/// Persists local subscription onboarding state.
-enum SubscriptionStatus {
+/// Local trial and pricing-presentation state, independent of paid StoreKit entitlements.
+struct SubscriptionStatus {
 
-    // MARK: - Static properties
+    // MARK: - Types
 
-    /// Indicates whether the user has started the initial free trial.
-    static var hasStartedTrial: Bool {
-        UserDefaults.standard.bool(forKey: trialStartedKey)
+    enum Trial: Equatable {
+        case notStarted
+        case active(daysRemaining: Int)
+        case expired
     }
 
-    /// Indicates whether the trial pricing sheet has already been dismissed.
-    static var hasSeenTrialPricing: Bool {
-        get { UserDefaults.standard.bool(forKey: trialPricingSeenKey) }
-        set { UserDefaults.standard.set(newValue, forKey: trialPricingSeenKey) }
+    enum PricingPrompt: String, Identifiable {
+        case trialStarted, trialExpired
+
+        var id: String { rawValue }
     }
 
-    /// Short status text shown in the profile settings row.
-    static var profileDescription: String {
-        hasStartedTrial ? "Kostenlose Testphase" : ""
+    private enum Key {
+        static let trackingInitialized = "subscription_trial_tracking_initialized"
+        static let startDate = "subscription_trial_start_date"
+        static let legacyExpired = "subscription_legacy_trial_expired"
+        static let trialPricingSeen = "subscription_trial_pricing_seen"
+        static let expirationPricingSeen = "subscription_expiration_pricing_seen"
     }
 
-    private static let trialStartedKey = "subscription_trial_started"
-    private static let trialPricingSeenKey = "subscription_trial_pricing_seen"
+    // MARK: - Properties
 
-    // MARK: - Static methods
+    static let trialDays = 10
+    static let secondsPerDay: TimeInterval = 24 * 60 * 60
 
-    /// Starts the free trial if it has not already started.
-    ///
-    /// - Returns: `true` when this call started the trial.
+    private(set) var startDate: Date?
+    private(set) var hasSeenTrialPricing: Bool
+    private(set) var hasSeenExpirationPricing: Bool
+    private let legacyExpired: Bool
+    private let defaults: UserDefaults
+
+    // MARK: - Life cycle methods
+
+    /// Must run before app startup writes the current version/build into preferences.
+    /// A persisted version/build also identifies older installs that never made a call.
+    init(defaults: UserDefaults = .standard, domainName: String? = Bundle.main.bundleIdentifier) {
+        self.defaults = defaults
+        let persisted = domainName.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
+        if !defaults.bool(forKey: Key.trackingInitialized) {
+            let legacyKeys = [
+                "version_preference", "build_preference", "user_id_preference",
+                "subscription_trial_started", Key.trialPricingSeen,
+            ]
+            defaults.set(legacyKeys.contains { persisted[$0] != nil }, forKey: Key.legacyExpired)
+            defaults.set(true, forKey: Key.trackingInitialized)
+        }
+        startDate = defaults.object(forKey: Key.startDate) as? Date
+        legacyExpired = defaults.bool(forKey: Key.legacyExpired)
+        hasSeenTrialPricing = defaults.bool(forKey: Key.trialPricingSeen)
+        hasSeenExpirationPricing = defaults.bool(forKey: Key.expirationPricingSeen)
+    }
+
+    // MARK: - Methods
+
+    func trial(at now: Date) -> Trial {
+        guard !legacyExpired else { return .expired }
+        guard let startDate else { return .notStarted }
+        let remaining = startDate.addingTimeInterval(Double(Self.trialDays) * Self.secondsPerDay)
+            .timeIntervalSince(now)
+        guard remaining > 0 else { return .expired }
+        let days = min(Double(Self.trialDays), ceil(remaining / Self.secondsPerDay))
+        return .active(daysRemaining: Int(days))
+    }
+
+    /// Starts only after a call that connected, preserving the existing activation event.
     @discardableResult
-    static func startTrialIfNeeded() -> Bool {
-        guard !hasStartedTrial else { return false }
-        UserDefaults.standard.set(true, forKey: trialStartedKey)
+    mutating func startTrialIfNeeded(at now: Date) -> Bool {
+        guard trial(at: now) == .notStarted else { return false }
+        startDate = now
+        defaults.set(now, forKey: Key.startDate)
         return true
+    }
+
+    func pricingPrompt(at now: Date, hasPaidSubscription: Bool, hasLoadedEntitlements: Bool) -> PricingPrompt? {
+        guard hasLoadedEntitlements, !hasPaidSubscription else { return nil }
+        switch trial(at: now) {
+            case .notStarted: return nil
+            case .active: return hasSeenTrialPricing ? nil : .trialStarted
+            case .expired: return hasSeenExpirationPricing ? nil : .trialExpired
+        }
+    }
+
+    /// Dismissing an offer keeps calling available and avoids prompting on every launch.
+    mutating func acknowledge(_ prompt: PricingPrompt) {
+        switch prompt {
+            case .trialStarted:
+                hasSeenTrialPricing = true
+                defaults.set(true, forKey: Key.trialPricingSeen)
+            case .trialExpired:
+                hasSeenExpirationPricing = true
+                defaults.set(true, forKey: Key.expirationPricingSeen)
+        }
     }
 
 }

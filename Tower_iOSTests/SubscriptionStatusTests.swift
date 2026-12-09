@@ -102,14 +102,14 @@ final class SubscriptionStatusTests: XCTestCase {
             let status = SubscriptionStatus(defaults: defaults)
 
             XCTAssertEqual(status.trial(at: startedAt), .expired)
-            XCTAssertEqual(status.hasSeenTrialPricing, flag)
-            XCTAssertFalse(status.hasSeenExpirationPricing)
+            XCTAssertEqual(status.hasAcknowledgedTrialStart, flag)
+            XCTAssertFalse(status.hasChosenSubscriptionTier)
             XCTAssertEqual(
                 status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
                 .trialExpired
             )
             let reloaded = try reloadStatus(domainName: domainName)
-            XCTAssertEqual(reloaded.hasSeenTrialPricing, flag)
+            XCTAssertEqual(reloaded.hasAcknowledgedTrialStart, flag)
             XCTAssertEqual(
                 reloaded.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
                 .trialExpired
@@ -217,14 +217,14 @@ final class SubscriptionStatusTests: XCTestCase {
 
         status.acknowledge(.trialStarted)
 
-        XCTAssertTrue(status.hasSeenTrialPricing)
-        XCTAssertFalse(status.hasSeenExpirationPricing)
+        XCTAssertTrue(status.hasAcknowledgedTrialStart)
+        XCTAssertFalse(status.hasChosenSubscriptionTier)
         XCTAssertTrue(defaults.bool(forKey: "subscription_trial_pricing_seen"))
         XCTAssertFalse(defaults.bool(forKey: "subscription_expiration_pricing_seen"))
         XCTAssertNil(status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true))
         let reloaded = try reloadStatus(domainName: domainName)
-        XCTAssertTrue(reloaded.hasSeenTrialPricing)
-        XCTAssertFalse(reloaded.hasSeenExpirationPricing)
+        XCTAssertTrue(reloaded.hasAcknowledgedTrialStart)
+        XCTAssertFalse(reloaded.hasChosenSubscriptionTier)
         XCTAssertNil(reloaded.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true))
         XCTAssertEqual(
             reloaded.pricingPrompt(
@@ -243,13 +243,13 @@ final class SubscriptionStatusTests: XCTestCase {
 
         status.acknowledge(.trialExpired)
 
-        XCTAssertFalse(status.hasSeenTrialPricing)
-        XCTAssertTrue(status.hasSeenExpirationPricing)
+        XCTAssertFalse(status.hasAcknowledgedTrialStart)
+        XCTAssertTrue(status.hasChosenSubscriptionTier)
         XCTAssertFalse(defaults.bool(forKey: "subscription_trial_pricing_seen"))
         XCTAssertTrue(defaults.bool(forKey: "subscription_expiration_pricing_seen"))
         let reloaded = try reloadStatus(domainName: domainName)
-        XCTAssertFalse(reloaded.hasSeenTrialPricing)
-        XCTAssertTrue(reloaded.hasSeenExpirationPricing)
+        XCTAssertFalse(reloaded.hasAcknowledgedTrialStart)
+        XCTAssertTrue(reloaded.hasChosenSubscriptionTier)
         XCTAssertEqual(
             reloaded.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
             .trialStarted
@@ -274,8 +274,8 @@ final class SubscriptionStatusTests: XCTestCase {
                 days == 0 ? .trialStarted : .trialExpired
             )
         }
-        XCTAssertFalse(status.hasSeenTrialPricing)
-        XCTAssertFalse(status.hasSeenExpirationPricing)
+        XCTAssertFalse(status.hasAcknowledgedTrialStart)
+        XCTAssertFalse(status.hasChosenSubscriptionTier)
     }
 
     func testUnhydratedEntitlementsSuppressActiveAndExpiredPrompts() throws {
@@ -297,8 +297,8 @@ final class SubscriptionStatusTests: XCTestCase {
                 days == 0 ? .trialStarted : .trialExpired
             )
         }
-        XCTAssertFalse(status.hasSeenTrialPricing)
-        XCTAssertFalse(status.hasSeenExpirationPricing)
+        XCTAssertFalse(status.hasAcknowledgedTrialStart)
+        XCTAssertFalse(status.hasChosenSubscriptionTier)
     }
 
     func testExpirationAcknowledgementSurvivesRelaunch() throws {
@@ -320,7 +320,7 @@ final class SubscriptionStatusTests: XCTestCase {
             XCTAssertNil(status.pricingPrompt(at: expiredAt, hasPaidSubscription: false, hasLoadedEntitlements: true))
             let reloaded = try reloadStatus(domainName: domainName)
             XCTAssertEqual(reloaded.trial(at: expiredAt), .expired)
-            XCTAssertTrue(reloaded.hasSeenExpirationPricing)
+            XCTAssertTrue(reloaded.hasChosenSubscriptionTier)
             XCTAssertNil(reloaded.pricingPrompt(
                 at: try date(daysAfterStart: 11),
                 hasPaidSubscription: false,

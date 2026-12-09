@@ -40,8 +40,8 @@ struct SubscriptionStatus {
     private enum Key {
         static let trialStarted = "subscription_trial_started"
         static let startDate = "subscription_trial_start_time"
-        static let trialPricingSeen = "subscription_trial_pricing_seen"
-        static let expirationPricingSeen = "subscription_expiration_pricing_seen"
+        static let trialStartAcknowledged = "subscription_trial_pricing_seen"
+        static let trialEnded = "subscription_expiration_pricing_seen"
     }
 
     // MARK: - Properties
@@ -50,8 +50,9 @@ struct SubscriptionStatus {
 
     private(set) var hasStartedTrial: Bool
     private(set) var startDate: Date?
-    private(set) var hasSeenTrialPricing: Bool
-    private(set) var hasSeenExpirationPricing: Bool
+    private(set) var hasAcknowledgedTrialStart: Bool
+    /// Dismissing the trial-ended offer chooses the free tier; paid ownership comes only from StoreKit.
+    private(set) var hasChosenSubscriptionTier: Bool
     private let defaults: UserDefaults
 
     // MARK: - Life cycle methods
@@ -60,8 +61,8 @@ struct SubscriptionStatus {
         self.defaults = defaults
         hasStartedTrial = defaults.bool(forKey: Key.trialStarted)
         startDate = defaults.object(forKey: Key.startDate) as? Date
-        hasSeenTrialPricing = defaults.bool(forKey: Key.trialPricingSeen)
-        hasSeenExpirationPricing = defaults.bool(forKey: Key.expirationPricingSeen)
+        hasAcknowledgedTrialStart = defaults.bool(forKey: Key.trialStartAcknowledged)
+        hasChosenSubscriptionTier = defaults.bool(forKey: Key.trialEnded)
     }
 
     // MARK: - Methods
@@ -91,8 +92,8 @@ struct SubscriptionStatus {
         guard hasLoadedEntitlements, !hasPaidSubscription else { return nil }
         switch trial(at: now) {
             case .notStarted: return nil
-            case .active: return hasSeenTrialPricing ? nil : .trialStarted
-            case .expired: return hasSeenExpirationPricing ? nil : .trialExpired
+            case .active: return hasAcknowledgedTrialStart ? nil : .trialStarted
+            case .expired: return hasChosenSubscriptionTier ? nil : .trialExpired
         }
     }
 
@@ -100,11 +101,11 @@ struct SubscriptionStatus {
     mutating func acknowledge(_ prompt: PricingPrompt) {
         switch prompt {
             case .trialStarted:
-                hasSeenTrialPricing = true
-                defaults.set(true, forKey: Key.trialPricingSeen)
+                hasAcknowledgedTrialStart = true
+                defaults.set(true, forKey: Key.trialStartAcknowledged)
             case .trialExpired:
-                hasSeenExpirationPricing = true
-                defaults.set(true, forKey: Key.expirationPricingSeen)
+                hasChosenSubscriptionTier = true
+                defaults.set(true, forKey: Key.trialEnded)
         }
     }
 

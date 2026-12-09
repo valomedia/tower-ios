@@ -47,7 +47,6 @@ struct SubscriptionStatus {
     // MARK: - Properties
 
     static let trialDays = 10
-    static let secondsPerDay: TimeInterval = 24 * 60 * 60
 
     private(set) var hasStartedTrial: Bool
     private(set) var startDate: Date?
@@ -67,14 +66,14 @@ struct SubscriptionStatus {
 
     // MARK: - Methods
 
-    func trial(at now: Date) -> Trial {
+    func trial(at now: Date, calendar: Calendar = .current) -> Trial {
         guard hasStartedTrial else { return .notStarted }
-        guard let startDate else { return .expired }
-        let remaining = startDate.addingTimeInterval(Double(Self.trialDays) * Self.secondsPerDay)
-            .timeIntervalSince(now)
-        guard remaining > 0 else { return .expired }
-        let days = min(Double(Self.trialDays), ceil(remaining / Self.secondsPerDay))
-        return .active(daysRemaining: Int(days))
+        guard let startDate,
+              let expirationDate = calendar.date(byAdding: .day, value: Self.trialDays, to: startDate),
+              now < expirationDate else { return .expired }
+        // Count complete calendar days, keeping a partial final day visible as one day.
+        let elapsedDays = calendar.dateComponents([.day], from: startDate, to: max(startDate, now)).day ?? 0
+        return .active(daysRemaining: max(1, Self.trialDays - elapsedDays))
     }
 
     /// Starts only after a call that connected, preserving the existing activation event.

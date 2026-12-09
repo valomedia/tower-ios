@@ -23,7 +23,6 @@ import XCTest
 final class SubscriptionStatusTests: XCTestCase {
 
     private let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
-    private let day: TimeInterval = 86_400
 
     func testFreshInstallAndRelaunchDoNotStartTrial() throws {
         let (defaults, domainName) = try makeDefaults()
@@ -38,7 +37,7 @@ final class SubscriptionStatusTests: XCTestCase {
         defaults.set("1.0", forKey: "version_preference")
         defaults.set("123", forKey: "build_preference")
         let reloaded = try reloadStatus(domainName: domainName)
-        let later = startedAt.addingTimeInterval(20 * day)
+        let later = try date(daysAfterStart: 20)
 
         XCTAssertEqual(reloaded.trial(at: later), .notStarted)
         XCTAssertNil(reloaded.startDate)
@@ -65,7 +64,7 @@ final class SubscriptionStatusTests: XCTestCase {
             let (defaults, domainName) = try makeDefaults()
             defaults.set(flag, forKey: "subscription_trial_started")
             // A timestamp alone must not override the existing started flag.
-            defaults.set(startedAt.addingTimeInterval(-day), forKey: "subscription_trial_start_time")
+            defaults.set(try date(daysAfterStart: -1), forKey: "subscription_trial_start_time")
             var status = SubscriptionStatus(defaults: defaults)
 
             XCTAssertEqual(status.trial(at: startedAt), .notStarted)
@@ -118,33 +117,37 @@ final class SubscriptionStatusTests: XCTestCase {
         }
     }
 
-    func testTrialUsesTenElapsedDaysAndRoundsRemainingDaysUp() throws {
+    func testTrialUsesTenCalendarDaysAndRoundsRemainingDaysUp() throws {
         let (defaults, _) = try makeDefaults()
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        let cases: [(elapsed: TimeInterval, expected: SubscriptionStatus.Trial)] = [
-            (0, .active(daysRemaining: 10)),
-            (1, .active(daysRemaining: 10)),
-            (day - 1, .active(daysRemaining: 10)),
-            (day, .active(daysRemaining: 9)),
-            (day + 1, .active(daysRemaining: 9)),
-            (1.5 * day, .active(daysRemaining: 9)),
-            (9 * day - 1, .active(daysRemaining: 2)),
-            (9 * day, .active(daysRemaining: 1)),
-            (10 * day - 0.5, .active(daysRemaining: 1)),
-            (10 * day, .expired),
-            (10 * day + 0.5, .expired),
-            (20 * day, .expired),
+        let cases: [(days: Int, seconds: TimeInterval, expected: SubscriptionStatus.Trial)] = [
+            (0, 0, .active(daysRemaining: 10)),
+            (0, 1, .active(daysRemaining: 10)),
+            (1, -1, .active(daysRemaining: 10)),
+            (1, 0, .active(daysRemaining: 9)),
+            (1, 1, .active(daysRemaining: 9)),
+            (9, -1, .active(daysRemaining: 2)),
+            (9, 0, .active(daysRemaining: 1)),
+            (10, -0.5, .active(daysRemaining: 1)),
+            (10, 0, .expired),
+            (10, 0.5, .expired),
+            (20, 0, .expired),
         ]
 
         for entry in cases {
-            XCTAssertEqual(
-                status.trial(at: startedAt.addingTimeInterval(entry.elapsed)),
-                entry.expected,
-                "Elapsed seconds: \(entry.elapsed)"
-            )
+            let now = try date(daysAfterStart: entry.days).addingTimeInterval(entry.seconds)
+            XCTAssertEqual(status.trial(at: now), entry.expected, "Days: \(entry.days), seconds: \(entry.seconds)")
         }
+    }
+
+    func testTrialSpansSpringDaylightSavingTransition() throws {
+        try assertTrialAcrossDaylightSaving(month: 3, day: 25, elapsedHours: 239)
+    }
+
+    func testTrialSpansAutumnDaylightSavingTransition() throws {
+        try assertTrialAcrossDaylightSaving(month: 10, day: 21, elapsedHours: 241)
     }
 
     func testClockBeforeStartClampsRemainingDaysToTen() throws {
@@ -152,8 +155,8 @@ final class SubscriptionStatusTests: XCTestCase {
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        for offset in [-1, -day, -30 * day] {
-            let earlier = startedAt.addingTimeInterval(offset)
+        for days in [-1, -30] {
+            let earlier = try date(daysAfterStart: days)
             XCTAssertEqual(status.trial(at: earlier), .active(daysRemaining: 10))
             XCTAssertFalse(status.startTrialIfNeeded(at: earlier))
             XCTAssertEqual(status.startDate, startedAt)
@@ -165,8 +168,8 @@ final class SubscriptionStatusTests: XCTestCase {
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        for elapsed in [0, day, 10 * day, 20 * day] {
-            XCTAssertFalse(status.startTrialIfNeeded(at: startedAt.addingTimeInterval(elapsed)))
+        for days in [0, 1, 10, 20] {
+            XCTAssertFalse(status.startTrialIfNeeded(at: try date(daysAfterStart: days)))
             XCTAssertTrue(status.hasStartedTrial)
             XCTAssertEqual(status.startDate, startedAt)
             XCTAssertTrue(defaults.bool(forKey: "subscription_trial_started"))
@@ -174,7 +177,7 @@ final class SubscriptionStatusTests: XCTestCase {
         }
 
         var reloaded = try reloadStatus(domainName: domainName)
-        let later = startedAt.addingTimeInterval(3 * day)
+        let later = try date(daysAfterStart: 3)
 
         XCTAssertTrue(reloaded.hasStartedTrial)
         XCTAssertEqual(reloaded.startDate, startedAt)
@@ -190,7 +193,7 @@ final class SubscriptionStatusTests: XCTestCase {
         defaults.set(startedAt, forKey: "subscription_trial_start_time")
         defaults.set("1.0", forKey: "version_preference")
         var status = SubscriptionStatus(defaults: defaults)
-        let later = startedAt.addingTimeInterval(4 * day)
+        let later = try date(daysAfterStart: 4)
 
         XCTAssertEqual(status.startDate, startedAt)
         XCTAssertEqual(status.trial(at: later), .active(daysRemaining: 6))
@@ -225,7 +228,7 @@ final class SubscriptionStatusTests: XCTestCase {
         XCTAssertNil(reloaded.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true))
         XCTAssertEqual(
             reloaded.pricingPrompt(
-                at: startedAt.addingTimeInterval(10 * day),
+                at: try date(daysAfterStart: 10),
                 hasPaidSubscription: false,
                 hasLoadedEntitlements: true
             ),
@@ -252,7 +255,7 @@ final class SubscriptionStatusTests: XCTestCase {
             .trialStarted
         )
         XCTAssertNil(reloaded.pricingPrompt(
-            at: startedAt.addingTimeInterval(10 * day),
+            at: try date(daysAfterStart: 10),
             hasPaidSubscription: false,
             hasLoadedEntitlements: true
         ))
@@ -263,12 +266,12 @@ final class SubscriptionStatusTests: XCTestCase {
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        for elapsed in [0, 10 * day] {
-            let now = startedAt.addingTimeInterval(elapsed)
+        for days in [0, 10] {
+            let now = try date(daysAfterStart: days)
             XCTAssertNil(status.pricingPrompt(at: now, hasPaidSubscription: true, hasLoadedEntitlements: true))
             XCTAssertEqual(
                 status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
-                elapsed == 0 ? .trialStarted : .trialExpired
+                days == 0 ? .trialStarted : .trialExpired
             )
         }
         XCTAssertFalse(status.hasSeenTrialPricing)
@@ -280,8 +283,8 @@ final class SubscriptionStatusTests: XCTestCase {
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        for elapsed in [0, 10 * day] {
-            let now = startedAt.addingTimeInterval(elapsed)
+        for days in [0, 10] {
+            let now = try date(daysAfterStart: days)
             for hasPaidSubscription in [false, true] {
                 XCTAssertNil(status.pricingPrompt(
                     at: now,
@@ -291,7 +294,7 @@ final class SubscriptionStatusTests: XCTestCase {
             }
             XCTAssertEqual(
                 status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
-                elapsed == 0 ? .trialStarted : .trialExpired
+                days == 0 ? .trialStarted : .trialExpired
             )
         }
         XCTAssertFalse(status.hasSeenTrialPricing)
@@ -306,7 +309,7 @@ final class SubscriptionStatusTests: XCTestCase {
                 defaults.set(startedAt, forKey: "subscription_trial_start_time")
             }
             var status = SubscriptionStatus(defaults: defaults)
-            let expiredAt = startedAt.addingTimeInterval(10 * day)
+            let expiredAt = try date(daysAfterStart: 10)
             XCTAssertEqual(
                 status.pricingPrompt(at: expiredAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
                 .trialExpired
@@ -319,11 +322,45 @@ final class SubscriptionStatusTests: XCTestCase {
             XCTAssertEqual(reloaded.trial(at: expiredAt), .expired)
             XCTAssertTrue(reloaded.hasSeenExpirationPricing)
             XCTAssertNil(reloaded.pricingPrompt(
-                at: expiredAt.addingTimeInterval(day),
+                at: try date(daysAfterStart: 11),
                 hasPaidSubscription: false,
                 hasLoadedEntitlements: true
             ))
         }
+    }
+
+    private func date(daysAfterStart days: Int) throws -> Date {
+        try XCTUnwrap(Calendar.current.date(byAdding: .day, value: days, to: startedAt))
+    }
+
+    private func assertTrialAcrossDaylightSaving(month: Int, day: Int, elapsedHours: Int) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+        let expiration = try XCTUnwrap(calendar.date(byAdding: .day, value: 10, to: start))
+        XCTAssertEqual(calendar.dateComponents([.hour], from: start, to: expiration).hour, elapsedHours)
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
+        XCTAssertTrue(status.startTrialIfNeeded(at: start))
+
+        for days in 0..<10 {
+            let anniversary = try XCTUnwrap(calendar.date(byAdding: .day, value: days, to: start))
+            XCTAssertEqual(status.trial(at: anniversary, calendar: calendar), .active(daysRemaining: 10 - days))
+            XCTAssertEqual(
+                status.trial(at: anniversary.addingTimeInterval(1), calendar: calendar),
+                .active(daysRemaining: 10 - days)
+            )
+            XCTAssertEqual(
+                status.trial(at: anniversary.addingTimeInterval(-1), calendar: calendar),
+                .active(daysRemaining: min(10, 11 - days))
+            )
+        }
+        XCTAssertEqual(
+            status.trial(at: expiration.addingTimeInterval(-0.5), calendar: calendar),
+            .active(daysRemaining: 1)
+        )
+        XCTAssertEqual(status.trial(at: expiration, calendar: calendar), .expired)
+        XCTAssertEqual(status.trial(at: expiration.addingTimeInterval(0.5), calendar: calendar), .expired)
     }
 
     private func makeDefaults() throws -> (defaults: UserDefaults, domainName: String) {

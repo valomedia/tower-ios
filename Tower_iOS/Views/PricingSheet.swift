@@ -47,7 +47,7 @@ struct PricingSheet: View {
                         .font(.title.bold())
                     Text(hasExpired
                          ? "Wähle ein Abo oder nutze TOWER weiterhin kostenlos. Anrufe bleiben möglich."
-                         : "Du kannst TOWER \(SubscriptionStatus.trialDays) Tage kostenlos testen.")
+                         : "Du bist jetzt auf der \(SubscriptionStatus.trialDays)-tägigen kostenlosen Testphase.")
                     Text("Alle Abos laufen monatlich und ergänzen dein kostenloses Minutenkontingent.")
                         .foregroundStyle(.secondary)
                 }
@@ -55,7 +55,7 @@ struct PricingSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Später entscheiden")
+                    Text(hasExpired ? "Später entscheiden" : "Weiter")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.darkModeAwareProminent)

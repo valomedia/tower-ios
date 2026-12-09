@@ -89,11 +89,12 @@ struct SubscriptionStatus {
     }
 
     func pricingPrompt(at now: Date, hasPaidSubscription: Bool, hasLoadedEntitlements: Bool) -> PricingPrompt? {
-        guard hasLoadedEntitlements, !hasPaidSubscription else { return nil }
         switch trial(at: now) {
             case .notStarted: return nil
             case .active: return hasAcknowledgedTrialStart ? nil : .trialStarted
-            case .expired: return hasChosenSubscriptionTier ? nil : .trialExpired
+            case .expired:
+                guard hasLoadedEntitlements, !hasPaidSubscription else { return nil }
+                return hasChosenSubscriptionTier ? nil : .trialExpired
         }
     }
 

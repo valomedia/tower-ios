@@ -89,9 +89,7 @@ struct ContentView: View {
             .sheet(item: $env.errorWrapper, onDismiss: login) { errorWrapper in
                 ErrorView(errorWrapper: errorWrapper)
             }
-            .sheet(isPresented: $isPresentingCallSheet, onDismiss: {
-                if env.errorWrapper == nil { login() }
-            }) {
+            .sheet(isPresented: $isPresentingCallSheet, onDismiss: presentTrialStartIfNeeded) {
                 CallSheet(onCallEnd: subscriptions.startTrialAfterCall)
                     .interactiveDismissDisabled()
             }
@@ -136,6 +134,8 @@ struct ContentView: View {
 
     @State private var presentedPricingPrompt: SubscriptionStatus.PricingPrompt = .trialStarted
 
+    @State private var shouldResumeLoginAfterPricing = false
+
     @State private var openingHours: String = ""
 
     @State private var isPresentingUpdatePrompt = false
@@ -153,10 +153,19 @@ struct ContentView: View {
 
     // MARK: - Methods
 
+    private func presentTrialStartIfNeeded() {
+        guard phase == .active, env.errorWrapper == nil,
+              subscriptions.pricingPrompt == .trialStarted else { return }
+        presentedPricingPrompt = .trialStarted
+        isPresentingPricingSheet = true
+    }
+
     private func acknowledgePricing() {
         subscriptions.acknowledge(presentedPricingPrompt)
-        if subscriptions.trial == .expired { subscriptions.acknowledge(.trialExpired) }
-        login()
+        if shouldResumeLoginAfterPricing {
+            shouldResumeLoginAfterPricing = false
+            login()
+        }
     }
 
     private func login() {
@@ -213,6 +222,7 @@ struct ContentView: View {
                 guard phase == .active, !isPresentingCallSheet, env.errorWrapper == nil else { return }
                 if let prompt = subscriptions.pricingPrompt {
                     presentedPricingPrompt = prompt
+                    shouldResumeLoginAfterPricing = true
                     isPresentingPricingSheet = true
                     return
                 }

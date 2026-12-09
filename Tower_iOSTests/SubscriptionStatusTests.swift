@@ -261,43 +261,58 @@ final class SubscriptionStatusTests: XCTestCase {
         ))
     }
 
-    func testPaidSubscriptionSuppressesActiveAndExpiredPrompts() throws {
+    func testFirstCallShowsTrialStartWithoutStoreKitAndLaterCallsDoNotRepeatIt() throws {
         let (defaults, _) = try makeDefaults()
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
-        for days in [0, 10] {
-            let now = try date(daysAfterStart: days)
-            XCTAssertNil(status.pricingPrompt(at: now, hasPaidSubscription: true, hasLoadedEntitlements: true))
-            XCTAssertEqual(
-                status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
-                days == 0 ? .trialStarted : .trialExpired
-            )
+        for hasPaidSubscription in [false, true] {
+            for hasLoadedEntitlements in [false, true] {
+                XCTAssertEqual(status.pricingPrompt(
+                    at: startedAt,
+                    hasPaidSubscription: hasPaidSubscription,
+                    hasLoadedEntitlements: hasLoadedEntitlements
+                ), .trialStarted)
+            }
         }
-        XCTAssertFalse(status.hasAcknowledgedTrialStart)
+        status.acknowledge(.trialStarted)
+        let nextCall = try date(daysAfterStart: 1)
+        XCTAssertFalse(status.startTrialIfNeeded(at: nextCall))
+        XCTAssertEqual(status.startDate, startedAt)
+        XCTAssertNil(status.pricingPrompt(at: nextCall, hasPaidSubscription: false, hasLoadedEntitlements: false))
+    }
+
+    func testPaidSubscriptionSuppressesTrialEndedOffer() throws {
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
+        XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
+        let now = try date(daysAfterStart: 10)
+
+        XCTAssertNil(status.pricingPrompt(at: now, hasPaidSubscription: true, hasLoadedEntitlements: true))
+        XCTAssertEqual(
+            status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
+            .trialExpired
+        )
         XCTAssertFalse(status.hasChosenSubscriptionTier)
     }
 
-    func testUnhydratedEntitlementsSuppressActiveAndExpiredPrompts() throws {
+    func testUnhydratedEntitlementsSuppressTrialEndedOffer() throws {
         let (defaults, _) = try makeDefaults()
         var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
+        let now = try date(daysAfterStart: 10)
 
-        for days in [0, 10] {
-            let now = try date(daysAfterStart: days)
-            for hasPaidSubscription in [false, true] {
-                XCTAssertNil(status.pricingPrompt(
-                    at: now,
-                    hasPaidSubscription: hasPaidSubscription,
-                    hasLoadedEntitlements: false
-                ))
-            }
-            XCTAssertEqual(
-                status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
-                days == 0 ? .trialStarted : .trialExpired
-            )
+        for hasPaidSubscription in [false, true] {
+            XCTAssertNil(status.pricingPrompt(
+                at: now,
+                hasPaidSubscription: hasPaidSubscription,
+                hasLoadedEntitlements: false
+            ))
         }
-        XCTAssertFalse(status.hasAcknowledgedTrialStart)
+        XCTAssertEqual(
+            status.pricingPrompt(at: now, hasPaidSubscription: false, hasLoadedEntitlements: true),
+            .trialExpired
+        )
         XCTAssertFalse(status.hasChosenSubscriptionTier)
     }
 

@@ -61,6 +61,7 @@ jobs:
   unit-tests:
     name: Unit tests
     runs-on: macos-26
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
@@ -79,6 +80,7 @@ jobs:
         run: pod install
 
       - name: Run unit tests
+        timeout-minutes: 20
         run: |
           set -euo pipefail
           SIMULATOR_NAME="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
@@ -95,4 +97,18 @@ jobs:
             -scheme Tower_iOS \
             -destination "platform=iOS Simulator,name=${SIMULATOR_NAME},OS=latest" \
             -only-testing:Tower_iOSTests \
-            CODE_SIGNING_ALLOWED=NO
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 \
+            -maximum-test-execution-time-allowance 120 \
+            -resultBundlePath "$RUNNER_TEMP/TowerUnitTests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/TowerUnitTests.log"
+
+      - name: Upload unit-test diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unit-test-diagnostics
+          path: |
+            ${{ runner.temp }}/TowerUnitTests.xcresult
+            ${{ runner.temp }}/TowerUnitTests.log
+          retention-days: 7

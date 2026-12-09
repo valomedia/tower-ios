@@ -119,13 +119,21 @@ final class SubscriptionStoreTests: XCTestCase {
     @MainActor
     func testCancelledPurchaseDoesNotGrantEntitlementOrShowError() async throws {
         let session = try makeSession()
-        defer { session.clearTransactions() }
+        defer {
+            logStep("Clearing cancelled-purchase transactions")
+            session.clearTransactions()
+            logStep("Cleared cancelled-purchase transactions")
+        }
+        logStep("Setting cancellation error")
         try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
+        logStep("Loading products")
         let store = try makeStore()
         await store.loadProducts()
+        logStep("Loaded products; starting cancelled purchase")
         _ = try XCTUnwrap(store.product(for: .mini))
 
         await store.purchase(.mini)
+        logStep("Cancelled purchase returned")
 
         XCTAssertNil(store.activeTier)
         XCTAssertNil(store.billingMessage)
@@ -154,14 +162,25 @@ final class SubscriptionStoreTests: XCTestCase {
 
     private func makeSession() throws -> SKTestSession {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Subscriptions", withExtension: "storekit"))
+        logStep("Creating StoreKit session")
         let session = try SKTestSession(contentsOf: url)
+        logStep("Resetting StoreKit session")
         session.resetToDefaultState()
+        logStep("Clearing StoreKit transactions")
         session.clearTransactions()
         session.disableDialogs = true
-        addTeardownBlock {
+        logStep("StoreKit session ready")
+        addTeardownBlock { [self] in
+            logStep("Clearing simulated purchase error")
             try await session.setSimulatedError(nil, forAPI: .purchase)
+            logStep("Cleared simulated purchase error")
         }
         return session
+    }
+
+    /// Flush stage markers even if a StoreKit operation never returns.
+    private func logStep(_ message: String) {
+        FileHandle.standardError.write(Data("[StoreKit test] \(name): \(message)\n".utf8))
     }
 
     @MainActor

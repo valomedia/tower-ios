@@ -247,13 +247,15 @@ struct ContentView: View {
                 guard !isPresentingOpeningHours else { return }
             }
             catch {
-                env.errorWrapper = ErrorWrapper(
-                    error: error,
-                    guidance: """
-                        Bitte überprüfe, ob du mit dem Internet verbunden bist. Wenn das Problem nicht an deiner \
-                        Internetverbindung liegt, gibt es möglicherweise ein vorrübergehendes Problem mit dem \
-                        Fernassistenz-Service. In diesem Fall versuche es bitte später noch einmal.
-                        """)
+                Task { @MainActor in
+                    env.errorWrapper = ErrorWrapper(
+                        error: error,
+                        guidance: """
+                            Bitte überprüfe, ob du mit dem Internet verbunden bist. Wenn das Problem nicht an deiner \
+                            Internetverbindung liegt, gibt es möglicherweise ein vorrübergehendes Problem mit dem \
+                            Fernassistenz-Service. In diesem Fall versuche es bitte später noch einmal.
+                            """)
+                }
             }
         }
     }

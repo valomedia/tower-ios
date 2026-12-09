@@ -92,17 +92,6 @@ final class SubscriptionStore: ObservableObject {
         status.acknowledge(prompt)
     }
 
-    /// Choosing free is a local continuation, not cancellation of an Apple subscription.
-    func continueWithoutPurchase() {
-        now = Date()
-        if case .expired = trial {
-            status.acknowledge(.trialExpired)
-        }
-        else if case .active = trial {
-            status.acknowledge(.trialStarted)
-        }
-    }
-
     // MARK: - StoreKit methods
 
     func product(for tier: PricingTier) -> Product? {

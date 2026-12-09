@@ -78,17 +78,8 @@ struct PricingView<Header: View, Footer: View>: View {
     }
 
     private var freeMinutes: some View {
-        VStack(alignment: .leading, spacing: PricingViewLayout.tierSpacing) {
-            Label("5 Freiminuten jeden Monat – auch ohne Abo", systemImage: "gift")
-                .font(.headline)
-            if subscriptions.activeTier == nil {
-                Button("Kostenlos fortfahren") {
-                    subscriptions.continueWithoutPurchase()
-                    dismiss()
-                }
-                .buttonStyle(.darkModeAwareProminent)
-            }
-        }
+        Label("5 Freiminuten jeden Monat – auch ohne Abo", systemImage: "gift")
+        .font(.headline)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: PricingViewLayout.infoCardCornerRadius))
@@ -122,8 +113,7 @@ struct PricingView<Header: View, Footer: View>: View {
             }
             .disabled(subscriptions.isProcessingPurchase)
             Link("Abonnement verwalten", destination: URL(string: "https://apps.apple.com/account/subscriptions")!)
-            Text("Abos verlängern sich automatisch monatlich, bis du sie im App Store kündigst. "
-                 + "Kostenlos fortzufahren kündigt kein bestehendes Abo.")
+            Text("Abos verlängern sich automatisch monatlich, bis du sie im App Store kündigst.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Link("AGB", destination: URL(string: "https://tower-assist.de/agb/")!)

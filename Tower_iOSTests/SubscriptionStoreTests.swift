@@ -96,7 +96,7 @@ final class SubscriptionStoreTests: XCTestCase {
     }
 
     @MainActor
-    func testPendingApprovalUpdatesAfterFreeContinuation() async throws {
+    func testPendingApprovalUpdatesAfterDismissingTrialEndedOffer() async throws {
         let session = try makeSession()
         defer { session.clearTransactions() }
         session.askToBuyEnabled = true
@@ -108,7 +108,7 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertNil(store.activeTier)
         XCTAssertNotNil(store.billingMessage)
         XCTAssertFalse(store.isProcessingPurchase)
-        store.continueWithoutPurchase()
+        store.acknowledge(.trialExpired)
         XCTAssertNil(store.pricingPrompt)
 
         let transaction = try XCTUnwrap(session.allTransactions().last)

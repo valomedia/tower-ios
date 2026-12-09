@@ -168,9 +168,9 @@ final class SubscriptionStoreTests: XCTestCase {
     private func makeStore() throws -> SubscriptionStore {
         let domainName = "SubscriptionStoreTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domainName))
-        defaults.set("1.0", forKey: "version_preference")
+        defaults.set(true, forKey: "subscription_trial_started")
         addTeardownBlock { defaults.removePersistentDomain(forName: domainName) }
-        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults, domainName: domainName))
+        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults))
     }
 
     /// Wait for StoreKit's asynchronous listener, without refreshing ownership on its behalf.

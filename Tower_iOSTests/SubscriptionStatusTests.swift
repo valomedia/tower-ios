@@ -27,16 +27,14 @@ final class SubscriptionStatusTests: XCTestCase {
 
     func testFreshInstallAndRelaunchDoNotStartTrial() throws {
         let (defaults, domainName) = try makeDefaults()
-        let status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        let status = SubscriptionStatus(defaults: defaults)
 
         XCTAssertEqual(status.trial(at: startedAt), .notStarted)
+        XCTAssertFalse(status.hasStartedTrial)
         XCTAssertNil(status.startDate)
         XCTAssertNil(status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true))
-        XCTAssertTrue(defaults.bool(forKey: "subscription_trial_tracking_initialized"))
-        XCTAssertFalse(defaults.bool(forKey: "subscription_legacy_trial_expired"))
-        XCTAssertNil(defaults.object(forKey: "subscription_trial_start_date"))
+        XCTAssertEqual(defaults.persistentDomain(forName: domainName)?.count ?? 0, 0)
 
-        // App startup writes metadata only after the initial migration.
         defaults.set("1.0", forKey: "version_preference")
         defaults.set("123", forKey: "build_preference")
         let reloaded = try reloadStatus(domainName: domainName)
@@ -45,43 +43,50 @@ final class SubscriptionStatusTests: XCTestCase {
         XCTAssertEqual(reloaded.trial(at: later), .notStarted)
         XCTAssertNil(reloaded.startDate)
         XCTAssertNil(reloaded.pricingPrompt(at: later, hasPaidSubscription: false, hasLoadedEntitlements: true))
-        XCTAssertNil(defaults.object(forKey: "subscription_trial_start_date"))
+        XCTAssertNil(defaults.object(forKey: "subscription_trial_start_time"))
     }
 
-    func testPersistedMetadataMigratesToExpiredTrial() throws {
-        let metadata: [(key: String, value: Any)] = [
-            ("version_preference", "1.0"),
-            ("build_preference", 123),
-            ("user_id_preference", ""),
-        ]
+    func testAppMetadataDoesNotStartOrExpireTrial() throws {
+        let (defaults, domainName) = try makeDefaults()
+        defaults.set("1.0", forKey: "version_preference")
+        defaults.set(123, forKey: "build_preference")
+        defaults.set(UUID().uuidString, forKey: "user_id_preference")
+        defaults.set(true, forKey: "subscription_trial_pricing_seen")
+        var status = SubscriptionStatus(defaults: defaults)
 
-        for entry in metadata {
+        XCTAssertEqual(status.trial(at: startedAt), .notStarted)
+        XCTAssertEqual(try reloadStatus(domainName: domainName).trial(at: startedAt), .notStarted)
+        XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
+        XCTAssertEqual(status.trial(at: startedAt), .active(daysRemaining: 10))
+    }
+
+    func testMissingOrFalseStartedFlagMeansTrialHasNotStarted() throws {
+        for flag: Bool? in [nil, false] {
             let (defaults, domainName) = try makeDefaults()
-            defaults.set(entry.value, forKey: entry.key)
-            var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+            defaults.set(flag, forKey: "subscription_trial_started")
+            // A timestamp alone must not override the existing started flag.
+            defaults.set(startedAt.addingTimeInterval(-day), forKey: "subscription_trial_start_time")
+            var status = SubscriptionStatus(defaults: defaults)
 
-            XCTAssertEqual(status.trial(at: startedAt), .expired, entry.key)
-            XCTAssertNil(status.startDate, entry.key)
-            XCTAssertFalse(status.startTrialIfNeeded(at: startedAt), entry.key)
-            XCTAssertEqual(
-                status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
-                .trialExpired,
-                entry.key
-            )
-            XCTAssertTrue(defaults.bool(forKey: "subscription_legacy_trial_expired"), entry.key)
-            XCTAssertEqual(try reloadStatus(domainName: domainName).trial(at: startedAt), .expired, entry.key)
+            XCTAssertEqual(status.trial(at: startedAt), .notStarted)
+            XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
+            XCTAssertTrue(defaults.bool(forKey: "subscription_trial_started"))
+            XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_time") as? Date, startedAt)
+            XCTAssertEqual(try reloadStatus(domainName: domainName).trial(at: startedAt), .active(daysRemaining: 10))
         }
     }
 
-    func testLegacyTrialFlagMigratesEvenWhenFalse() throws {
-        for flag in [true, false] {
+    func testStartedTrialWithoutValidStartTimeIsExpired() throws {
+        for startTime: Any? in [nil, "not a date"] {
             let (defaults, domainName) = try makeDefaults()
-            defaults.set(flag, forKey: "subscription_trial_started")
-            var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+            defaults.set(true, forKey: "subscription_trial_started")
+            defaults.set(startTime, forKey: "subscription_trial_start_time")
+            var status = SubscriptionStatus(defaults: defaults)
 
-            XCTAssertEqual(status.trial(at: startedAt), .expired, "Legacy flag: \(flag)")
-            XCTAssertFalse(status.startTrialIfNeeded(at: startedAt))
+            XCTAssertEqual(status.trial(at: startedAt), .expired)
+            XCTAssertTrue(status.hasStartedTrial)
             XCTAssertNil(status.startDate)
+            XCTAssertFalse(status.startTrialIfNeeded(at: startedAt))
             XCTAssertEqual(
                 status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
                 .trialExpired
@@ -90,13 +95,14 @@ final class SubscriptionStatusTests: XCTestCase {
         }
     }
 
-    func testLegacySeenPricingFlagDoesNotSuppressExpiration() throws {
+    func testExistingSeenPricingFlagDoesNotSuppressExpiration() throws {
         for flag in [true, false] {
             let (defaults, domainName) = try makeDefaults()
+            defaults.set(true, forKey: "subscription_trial_started")
             defaults.set(flag, forKey: "subscription_trial_pricing_seen")
-            let status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+            let status = SubscriptionStatus(defaults: defaults)
 
-            XCTAssertEqual(status.trial(at: startedAt), .expired, "Legacy seen flag: \(flag)")
+            XCTAssertEqual(status.trial(at: startedAt), .expired)
             XCTAssertEqual(status.hasSeenTrialPricing, flag)
             XCTAssertFalse(status.hasSeenExpirationPricing)
             XCTAssertEqual(
@@ -104,6 +110,7 @@ final class SubscriptionStatusTests: XCTestCase {
                 .trialExpired
             )
             let reloaded = try reloadStatus(domainName: domainName)
+            XCTAssertEqual(reloaded.hasSeenTrialPricing, flag)
             XCTAssertEqual(
                 reloaded.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
                 .trialExpired
@@ -111,28 +118,9 @@ final class SubscriptionStatusTests: XCTestCase {
         }
     }
 
-    func testRegisteredVersionDoesNotMakeFreshInstallLegacy() throws {
-        let (defaults, domainName) = try makeDefaults()
-        let registration = defaults.volatileDomain(forName: UserDefaults.registrationDomain)
-        addTeardownBlock {
-            defaults.setVolatileDomain(registration, forName: UserDefaults.registrationDomain)
-        }
-        defaults.register(defaults: ["version_preference": "1.0"])
-
-        XCTAssertEqual(defaults.string(forKey: "version_preference"), "1.0")
-        XCTAssertNil(defaults.persistentDomain(forName: domainName)?["version_preference"])
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
-
-        XCTAssertEqual(status.trial(at: startedAt), .notStarted)
-        XCTAssertNil(status.startDate)
-        XCTAssertFalse(defaults.bool(forKey: "subscription_legacy_trial_expired"))
-        XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
-        XCTAssertEqual(status.trial(at: startedAt), .active(daysRemaining: 10))
-    }
-
     func testTrialUsesTenElapsedDaysAndRoundsRemainingDaysUp() throws {
-        let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         let cases: [(elapsed: TimeInterval, expected: SubscriptionStatus.Trial)] = [
@@ -160,8 +148,8 @@ final class SubscriptionStatusTests: XCTestCase {
     }
 
     func testClockBeforeStartClampsRemainingDaysToTen() throws {
-        let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         for offset in [-1, -day, -30 * day] {
@@ -174,52 +162,50 @@ final class SubscriptionStatusTests: XCTestCase {
 
     func testStartingTrialIsIdempotentAndPersistsAcrossRelaunch() throws {
         let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         for elapsed in [0, day, 10 * day, 20 * day] {
             XCTAssertFalse(status.startTrialIfNeeded(at: startedAt.addingTimeInterval(elapsed)))
+            XCTAssertTrue(status.hasStartedTrial)
             XCTAssertEqual(status.startDate, startedAt)
-            XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_date") as? Date, startedAt)
+            XCTAssertTrue(defaults.bool(forKey: "subscription_trial_started"))
+            XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_time") as? Date, startedAt)
         }
 
-        defaults.set("1.0", forKey: "version_preference")
         var reloaded = try reloadStatus(domainName: domainName)
         let later = startedAt.addingTimeInterval(3 * day)
 
+        XCTAssertTrue(reloaded.hasStartedTrial)
         XCTAssertEqual(reloaded.startDate, startedAt)
         XCTAssertEqual(reloaded.trial(at: later), .active(daysRemaining: 7))
         XCTAssertFalse(reloaded.startTrialIfNeeded(at: later))
         XCTAssertEqual(reloaded.startDate, startedAt)
-        XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_date") as? Date, startedAt)
+        XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_time") as? Date, startedAt)
     }
 
-    func testMigrationPreservesPersistedStartDate() throws {
-        for isLegacy in [false, true] {
-            let (defaults, domainName) = try makeDefaults()
-            defaults.set(startedAt, forKey: "subscription_trial_start_date")
-            if isLegacy {
-                defaults.set("1.0", forKey: "version_preference")
-            }
-            var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
-            let later = startedAt.addingTimeInterval(4 * day)
-            let expected: SubscriptionStatus.Trial = isLegacy ? .expired : .active(daysRemaining: 6)
+    func testPersistedStartTimeDeterminesRemainingTrialRegardlessOfMetadata() throws {
+        let (defaults, domainName) = try makeDefaults()
+        defaults.set(true, forKey: "subscription_trial_started")
+        defaults.set(startedAt, forKey: "subscription_trial_start_time")
+        defaults.set("1.0", forKey: "version_preference")
+        var status = SubscriptionStatus(defaults: defaults)
+        let later = startedAt.addingTimeInterval(4 * day)
 
-            XCTAssertEqual(status.startDate, startedAt)
-            XCTAssertEqual(status.trial(at: later), expected)
-            XCTAssertFalse(status.startTrialIfNeeded(at: later))
-            XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_date") as? Date, startedAt)
+        XCTAssertEqual(status.startDate, startedAt)
+        XCTAssertEqual(status.trial(at: later), .active(daysRemaining: 6))
+        XCTAssertFalse(status.startTrialIfNeeded(at: later))
+        XCTAssertEqual(defaults.object(forKey: "subscription_trial_start_time") as? Date, startedAt)
 
-            defaults.set("2.0", forKey: "version_preference")
-            let reloaded = try reloadStatus(domainName: domainName)
-            XCTAssertEqual(reloaded.startDate, startedAt)
-            XCTAssertEqual(reloaded.trial(at: later), expected)
-        }
+        defaults.set("2.0", forKey: "version_preference")
+        let reloaded = try reloadStatus(domainName: domainName)
+        XCTAssertEqual(reloaded.startDate, startedAt)
+        XCTAssertEqual(reloaded.trial(at: later), .active(daysRemaining: 6))
     }
 
     func testAcknowledgingTrialStartedPersistsWithoutAcknowledgingExpiration() throws {
         let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
         XCTAssertEqual(
             status.pricingPrompt(at: startedAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
@@ -249,7 +235,7 @@ final class SubscriptionStatusTests: XCTestCase {
 
     func testAcknowledgingExpirationPersistsWithoutAcknowledgingTrialStarted() throws {
         let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         status.acknowledge(.trialExpired)
@@ -273,8 +259,8 @@ final class SubscriptionStatusTests: XCTestCase {
     }
 
     func testPaidSubscriptionSuppressesActiveAndExpiredPrompts() throws {
-        let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         for elapsed in [0, 10 * day] {
@@ -290,8 +276,8 @@ final class SubscriptionStatusTests: XCTestCase {
     }
 
     func testUnhydratedEntitlementsSuppressActiveAndExpiredPrompts() throws {
-        let (defaults, domainName) = try makeDefaults()
-        var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
+        let (defaults, _) = try makeDefaults()
+        var status = SubscriptionStatus(defaults: defaults)
         XCTAssertTrue(status.startTrialIfNeeded(at: startedAt))
 
         for elapsed in [0, 10 * day] {
@@ -313,13 +299,13 @@ final class SubscriptionStatusTests: XCTestCase {
     }
 
     func testExpirationAcknowledgementSurvivesRelaunch() throws {
-        for isLegacy in [false, true] {
+        for hasStartTime in [false, true] {
             let (defaults, domainName) = try makeDefaults()
-            if isLegacy {
-                defaults.set(true, forKey: "subscription_trial_started")
+            defaults.set(true, forKey: "subscription_trial_started")
+            if hasStartTime {
+                defaults.set(startedAt, forKey: "subscription_trial_start_time")
             }
-            var status = SubscriptionStatus(defaults: defaults, domainName: domainName)
-            XCTAssertEqual(status.startTrialIfNeeded(at: startedAt), !isLegacy)
+            var status = SubscriptionStatus(defaults: defaults)
             let expiredAt = startedAt.addingTimeInterval(10 * day)
             XCTAssertEqual(
                 status.pricingPrompt(at: expiredAt, hasPaidSubscription: false, hasLoadedEntitlements: true),
@@ -352,7 +338,7 @@ final class SubscriptionStatusTests: XCTestCase {
 
     private func reloadStatus(domainName: String) throws -> SubscriptionStatus {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domainName))
-        return SubscriptionStatus(defaults: defaults, domainName: domainName)
+        return SubscriptionStatus(defaults: defaults)
     }
 
 }

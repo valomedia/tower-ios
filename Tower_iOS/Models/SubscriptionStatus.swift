@@ -38,9 +38,8 @@ struct SubscriptionStatus {
     }
 
     private enum Key {
-        static let trackingInitialized = "subscription_trial_tracking_initialized"
-        static let startDate = "subscription_trial_start_date"
-        static let legacyExpired = "subscription_legacy_trial_expired"
+        static let trialStarted = "subscription_trial_started"
+        static let startDate = "subscription_trial_start_time"
         static let trialPricingSeen = "subscription_trial_pricing_seen"
         static let expirationPricingSeen = "subscription_expiration_pricing_seen"
     }
@@ -50,29 +49,18 @@ struct SubscriptionStatus {
     static let trialDays = 10
     static let secondsPerDay: TimeInterval = 24 * 60 * 60
 
+    private(set) var hasStartedTrial: Bool
     private(set) var startDate: Date?
     private(set) var hasSeenTrialPricing: Bool
     private(set) var hasSeenExpirationPricing: Bool
-    private let legacyExpired: Bool
     private let defaults: UserDefaults
 
     // MARK: - Life cycle methods
 
-    /// Must run before app startup writes the current version/build into preferences.
-    /// A persisted version/build also identifies older installs that never made a call.
-    init(defaults: UserDefaults = .standard, domainName: String? = Bundle.main.bundleIdentifier) {
+    init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let persisted = domainName.flatMap { defaults.persistentDomain(forName: $0) } ?? [:]
-        if !defaults.bool(forKey: Key.trackingInitialized) {
-            let legacyKeys = [
-                "version_preference", "build_preference", "user_id_preference",
-                "subscription_trial_started", Key.trialPricingSeen,
-            ]
-            defaults.set(legacyKeys.contains { persisted[$0] != nil }, forKey: Key.legacyExpired)
-            defaults.set(true, forKey: Key.trackingInitialized)
-        }
+        hasStartedTrial = defaults.bool(forKey: Key.trialStarted)
         startDate = defaults.object(forKey: Key.startDate) as? Date
-        legacyExpired = defaults.bool(forKey: Key.legacyExpired)
         hasSeenTrialPricing = defaults.bool(forKey: Key.trialPricingSeen)
         hasSeenExpirationPricing = defaults.bool(forKey: Key.expirationPricingSeen)
     }
@@ -80,8 +68,8 @@ struct SubscriptionStatus {
     // MARK: - Methods
 
     func trial(at now: Date) -> Trial {
-        guard !legacyExpired else { return .expired }
-        guard let startDate else { return .notStarted }
+        guard hasStartedTrial else { return .notStarted }
+        guard let startDate else { return .expired }
         let remaining = startDate.addingTimeInterval(Double(Self.trialDays) * Self.secondsPerDay)
             .timeIntervalSince(now)
         guard remaining > 0 else { return .expired }
@@ -92,9 +80,11 @@ struct SubscriptionStatus {
     /// Starts only after a call that connected, preserving the existing activation event.
     @discardableResult
     mutating func startTrialIfNeeded(at now: Date) -> Bool {
-        guard trial(at: now) == .notStarted else { return false }
+        guard !hasStartedTrial else { return false }
         startDate = now
+        hasStartedTrial = true
         defaults.set(now, forKey: Key.startDate)
+        defaults.set(true, forKey: Key.trialStarted)
         return true
     }
 

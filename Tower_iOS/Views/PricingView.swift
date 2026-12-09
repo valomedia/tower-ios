@@ -101,10 +101,6 @@ struct PricingView<Header: View, Footer: View>: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Preise erneut laden") {
-                    Task { await subscriptions.loadProducts() }
-                }
-                .disabled(subscriptions.isLoadingProducts)
             }
 
             ForEach(PricingTier.allCases) { tier in

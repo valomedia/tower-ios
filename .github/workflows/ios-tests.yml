@@ -9,14 +9,21 @@ on:
 jobs:
   lint:
     name: Lint
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Require Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_VERSION="$(xcodebuild -version)"
+          echo "$XCODE_VERSION"
+          if ! grep -Eq '^Xcode 27([.]|$)' <<< "$XCODE_VERSION"; then
+            echo "Xcode 27 is required; refusing to use a different toolchain." >&2
+            exit 1
+          fi
 
       - name: Install CocoaPods
         run: |
@@ -32,14 +39,21 @@ jobs:
 
   build:
     name: Build
-    runs-on: macos-26
+    runs-on: xcode-27
 
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Require Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_VERSION="$(xcodebuild -version)"
+          echo "$XCODE_VERSION"
+          if ! grep -Eq '^Xcode 27([.]|$)' <<< "$XCODE_VERSION"; then
+            echo "Xcode 27 is required; refusing to use a different toolchain." >&2
+            exit 1
+          fi
 
       - name: Install CocoaPods
         run: |
@@ -60,15 +74,22 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:
       - name: Check out repository
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Require Xcode 27
+        run: |
+          set -euo pipefail
+          XCODE_VERSION="$(xcodebuild -version)"
+          echo "$XCODE_VERSION"
+          if ! grep -Eq '^Xcode 27([.]|$)' <<< "$XCODE_VERSION"; then
+            echo "Xcode 27 is required; refusing to use a different toolchain." >&2
+            exit 1
+          fi
 
       - name: Install CocoaPods
         run: |
@@ -83,19 +104,25 @@ jobs:
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          SIMULATOR_NAME="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
+          SIMULATOR_ID="$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[]
+              | select(.key | test("\\.iOS-27(-|$)"))
+              | .value[]
+              | select(.isAvailable and (.name | startswith("iPhone")))]
+            | first | .udid // empty
+          ')"
 
-          if [ -z "${SIMULATOR_NAME}" ]; then
-            echo "No available iPhone simulator found." >&2
+          if [ -z "${SIMULATOR_ID}" ]; then
+            echo "No available iOS 27 iPhone simulator found." >&2
             xcrun simctl list devices available >&2
             exit 1
           fi
 
-          echo "Using simulator: ${SIMULATOR_NAME}"
+          echo "Using iOS 27 simulator: ${SIMULATOR_ID}"
           xcodebuild test \
             -workspace Tower_iOS.xcworkspace \
             -scheme Tower_iOS \
-            -destination "platform=iOS Simulator,name=${SIMULATOR_NAME},OS=latest" \
+            -destination "platform=iOS Simulator,id=${SIMULATOR_ID}" \
             -only-testing:Tower_iOSTests \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 120 \

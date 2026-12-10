@@ -62,13 +62,18 @@ final class SubscriptionStore: ObservableObject {
         }
     }
 
+    private let purchaseProduct: @MainActor (Product) async throws -> Product.PurchaseResult
     private var transactionTask: Task<Void, Never>?
     private var refreshGeneration = 0
 
     // MARK: - Life cycle methods
 
-    init(status: SubscriptionStatus = SubscriptionStatus()) {
+    init(
+        status: SubscriptionStatus = SubscriptionStatus(),
+        purchaseProduct: @escaping @MainActor (Product) async throws -> Product.PurchaseResult = { try await $0.purchase() }
+    ) {
         self.status = status
+        self.purchaseProduct = purchaseProduct
         transactionTask = Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 guard !Task.isCancelled else { return }
@@ -153,7 +158,7 @@ final class SubscriptionStore: ObservableObject {
         billingMessage = nil
         defer { isProcessingPurchase = false }
         do {
-            switch try await product.purchase() {
+            switch try await purchaseProduct(product) {
                 case .success(let result):
                     await process(result)
                 case .userCancelled:

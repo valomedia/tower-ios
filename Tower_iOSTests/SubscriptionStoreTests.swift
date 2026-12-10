@@ -116,28 +116,22 @@ final class SubscriptionStoreTests: XCTestCase {
         try await waitForTier(.mini, in: store)
     }
 
+    // iOS 27 StoreKitTest can deliver .unknown for a simulated .userCancelled.
+    // Exercise both documented cancellation forms at the purchase boundary instead.
+    // See https://github.com/RevenueCat/purchases-ios/pull/7717.
     @MainActor
     func testCancelledPurchaseDoesNotGrantEntitlementOrShowError() async throws {
-        let session = try makeSession()
-        defer {
-            logStep("Clearing cancelled-purchase transactions")
-            session.clearTransactions()
-            logStep("Cleared cancelled-purchase transactions")
-        }
-        logStep("Setting cancellation error")
-        try await session.setSimulatedError(.generic(.userCancelled), forAPI: .purchase)
-        logStep("Loading products")
-        let store = try makeStore()
-        await store.loadProducts()
-        logStep("Loaded products; starting cancelled purchase")
-        _ = try XCTUnwrap(store.product(for: .mini))
+        try await assertPurchaseOutcome(.success(.userCancelled), expectsMessage: false)
+    }
 
-        await store.purchase(.mini)
-        logStep("Cancelled purchase returned")
+    @MainActor
+    func testThrownCancellationDoesNotGrantEntitlementOrShowError() async throws {
+        try await assertPurchaseOutcome(.failure(.userCancelled), expectsMessage: false)
+    }
 
-        XCTAssertNil(store.activeTier)
-        XCTAssertNil(store.billingMessage)
-        XCTAssertFalse(store.isProcessingPurchase)
+    @MainActor
+    func testUnknownPurchaseErrorIsNotTreatedAsCancellation() async throws {
+        try await assertPurchaseOutcome(.failure(.unknown), expectsMessage: true)
     }
 
     @MainActor
@@ -184,12 +178,41 @@ final class SubscriptionStoreTests: XCTestCase {
     }
 
     @MainActor
-    private func makeStore() throws -> SubscriptionStore {
+    private func makeStore(
+        purchaseProduct: @escaping @MainActor (Product) async throws -> Product.PurchaseResult = { try await $0.purchase() }
+    ) throws -> SubscriptionStore {
         let domainName = "SubscriptionStoreTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domainName))
         defaults.set(true, forKey: "subscription_trial_started")
         addTeardownBlock { defaults.removePersistentDomain(forName: domainName) }
-        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults))
+        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults), purchaseProduct: purchaseProduct)
+    }
+
+    @MainActor
+    private func assertPurchaseOutcome(
+        _ outcome: Result<Product.PurchaseResult, StoreKitError>,
+        expectsMessage: Bool,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        var purchaseCount = 0
+        let store = try makeStore { product in
+            XCTAssertEqual(product.id, PricingTier.mini.productID, file: file, line: line)
+            purchaseCount += 1
+            return try outcome.get()
+        }
+        await store.loadProducts()
+        _ = try XCTUnwrap(store.product(for: .mini), file: file, line: line)
+
+        await store.purchase(.mini)
+
+        XCTAssertEqual(purchaseCount, 1, file: file, line: line)
+        XCTAssertNil(store.activeTier, file: file, line: line)
+        XCTAssertEqual(store.billingMessage != nil, expectsMessage, file: file, line: line)
+        XCTAssertFalse(store.isProcessingPurchase, file: file, line: line)
+        XCTAssertTrue(session.allTransactions().isEmpty, file: file, line: line)
     }
 
     /// Wait for StoreKit's asynchronous listener, without refreshing ownership on its behalf.

@@ -89,12 +89,12 @@ struct ContentView: View {
             .sheet(item: $env.errorWrapper, onDismiss: login) { errorWrapper in
                 ErrorView(errorWrapper: errorWrapper)
             }
-            .sheet(isPresented: $isPresentingCallSheet) {
-                CallSheet(onCallEnd: startTrialAfterFirstCall)
+            .sheet(isPresented: $isPresentingCallSheet, onDismiss: presentTrialStartIfNeeded) {
+                CallSheet(onCallEnd: subscriptions.startTrialAfterCall)
                     .interactiveDismissDisabled()
             }
-            .sheet(isPresented: $isPresentingPricingSheet, onDismiss: markTrialPricingAsSeen) {
-                PricingSheet()
+            .sheet(isPresented: $isPresentingPricingSheet, onDismiss: acknowledgePricing) {
+                PricingSheet(prompt: presentedPricingPrompt)
             }
             .sheet(isPresented: $isPresentingOnboardingSheet, onDismiss: login) {
                 OnboardingSheet().interactiveDismissDisabled()
@@ -108,9 +108,6 @@ struct ContentView: View {
             .sheet(isPresented: $isPresentingUpdatePrompt, onDismiss: login) {
                 UpdatePrompt().interactiveDismissDisabled()
             }
-            .onChange(of: isPresentingCallSheet) { isPresentingCallSheet in
-                if !isPresentingCallSheet { presentPricingAfterFirstCallIfNeeded() }
-            }
             .onChange(of: phase) { phase in
                 if (phase == .active && env.errorWrapper == nil) { login() }
             }
@@ -118,6 +115,10 @@ struct ContentView: View {
     }
 
     @StateObject private var env = TowerEnvironment()
+
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    @State private var isLoggingIn = false
 
     @State private var isPresentingCallSheet = false
 
@@ -131,7 +132,9 @@ struct ContentView: View {
 
     @State private var isPresentingPricingSheet = false
 
-    @State private var shouldPresentPricingAfterCall = false
+    @State private var presentedPricingPrompt: SubscriptionStatus.PricingPrompt = .trialStarted
+
+    @State private var shouldResumeLoginAfterPricing = false
 
     @State private var openingHours: String = ""
 
@@ -150,30 +153,32 @@ struct ContentView: View {
 
     // MARK: - Methods
 
-    private func startTrialAfterFirstCall() {
-        let didStartTrial = SubscriptionStatus.startTrialIfNeeded()
-        shouldPresentPricingAfterCall = didStartTrial && !SubscriptionStatus.hasSeenTrialPricing
-    }
-
-    private func presentPricingAfterFirstCallIfNeeded() {
-        guard shouldPresentPricingAfterCall else { return }
-        shouldPresentPricingAfterCall = false
+    private func presentTrialStartIfNeeded() {
+        guard phase == .active, env.errorWrapper == nil,
+              subscriptions.pricingPrompt == .trialStarted else { return }
+        presentedPricingPrompt = .trialStarted
         isPresentingPricingSheet = true
     }
 
-    private func markTrialPricingAsSeen() {
-        SubscriptionStatus.hasSeenTrialPricing = true
-        login()
+    private func acknowledgePricing() {
+        subscriptions.acknowledge(presentedPricingPrompt)
+        if shouldResumeLoginAfterPricing {
+            shouldResumeLoginAfterPricing = false
+            login()
+        }
     }
 
     private func login() {
-        Task {
-            guard !isPresentingCallSheet 
+        Task { @MainActor in
+            guard !isLoggingIn
+                && !isPresentingCallSheet
                 && !isPresentingSignupSheet
                 && !isPresentingOnboardingSheet
                 && !isPresentingPricingSheet
                 && !isPresentingUpdatePrompt
             else { return }
+            isLoggingIn = true
+            defer { isLoggingIn = false }
             isConnected = false
             isPresentingOpeningHours = false
 
@@ -212,7 +217,12 @@ struct ContentView: View {
 
                 guard !isPresentingSignupSheet else { return }
 
-                if SubscriptionStatus.hasStartedTrial && !SubscriptionStatus.hasSeenTrialPricing {
+                // Offer pricing after the trial starts or expires, without restricting calls.
+                await subscriptions.refresh()
+                guard phase == .active, !isPresentingCallSheet, env.errorWrapper == nil else { return }
+                if let prompt = subscriptions.pricingPrompt {
+                    presentedPricingPrompt = prompt
+                    shouldResumeLoginAfterPricing = true
                     isPresentingPricingSheet = true
                     return
                 }
@@ -251,6 +261,7 @@ class ContentView_Previews: PreviewProvider {
 
     static var previews: some View {
         ContentView()
+            .environmentObject(SubscriptionStore())
     }
 
 }

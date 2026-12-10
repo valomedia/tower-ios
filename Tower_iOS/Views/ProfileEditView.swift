@@ -30,6 +30,8 @@ struct ProfileEditView: View {
     @Environment(\.colorScheme)
     private var colorScheme
 
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+
     @State private var firstName = ""
     @State private var lastName = ""
     @State private var gender = ""
@@ -127,7 +129,7 @@ struct ProfileEditView: View {
                     HStack {
                         Label("Abonnement", systemImage: "creditcard")
                         Spacer()
-                        Text(SubscriptionStatus.profileDescription)
+                        Text(subscriptions.profileDescription)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -207,6 +209,7 @@ class ProfileEditView_Previews: PreviewProvider {
     static var previews: some View {
         NavigationView {
             ProfileEditView()
+                .environmentObject(SubscriptionStore())
         }
     }
 

@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 valo.media GmbH
+# All rights reserved.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as
+# published by the Free Software Foundation, either version 3 of the
+# License, or (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+#
+# Run the unit tests on an iPhone simulator.
+#
+# Set SIMULATOR_ID to use a simulator other than the default device.
+# Arguments are passed to the xcodebuild invocation that runs the full suite.
+#
+
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+readonly simulator_name="iPhone 18 Pro Max"
+
+# Find the default device on the newest installed iOS runtime.
+find_simulator() {
+  xcrun simctl list devices available | awk -v name="${simulator_name}" '
+    /^-- / {
+      is_ios = ($2 == "iOS")
+      split($3, version, ".")
+      runtime = version[1] * 1000 + version[2]
+      next
+    }
+    is_ios && index($0, "    " name " (") == 1 && runtime >= newest_runtime \
+      && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) {
+      newest_runtime = runtime
+      id = substr($0, RSTART, RLENGTH)
+    }
+    END { print id }'
+}
+
+readonly simulator_id="${SIMULATOR_ID:-$(find_simulator)}"
+
+if [[ -z "${simulator_id}" ]]; then
+  echo "No available ${simulator_name} simulator found." >&2
+  xcrun simctl list devices available >&2
+  exit 1
+fi
+
+echo "Using simulator: ${simulator_id}"
+
+readonly xcodebuild_arguments=(
+  -workspace Tower_iOS.xcworkspace
+  -scheme Tower_iOS
+  -destination "platform=iOS Simulator,id=${simulator_id}"
+  -test-timeouts-enabled YES
+  -default-test-execution-time-allowance 120
+  -maximum-test-execution-time-allowance 120
+  CODE_SIGNING_ALLOWED=NO
+)
+
+# Build before booting: the first boot of a fresh simulator slows a concurrent build down severely.
+xcodebuild build-for-testing "${xcodebuild_arguments[@]}"
+
+# Boot once here; xcodebuild otherwise boots and shuts down the simulator for every invocation.
+xcrun simctl bootstatus "${simulator_id}" -b
+
+# On a fresh simulator, SKTestSession opens the process's StoreKit connection before it has
+# saved its configuration, which sends that process's purchases to the App Store sandbox.
+# Run one test that only creates a session first, so the full run starts with it in place.
+xcodebuild test-without-building "${xcodebuild_arguments[@]}" \
+  -only-testing:Tower_iOSTests/SubscriptionStoreTests/testThrownCancellationDoesNotGrantEntitlementOrShowError \
+  || echo "StoreKit priming run failed; continuing with the full run." >&2
+
+exec xcodebuild test-without-building "${xcodebuild_arguments[@]}" -only-testing:Tower_iOSTests "$@"

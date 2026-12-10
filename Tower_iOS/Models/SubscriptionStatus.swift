@@ -20,40 +20,94 @@ import Foundation
 
 // MARK: SubscriptionStatus
 
-/// Persists local subscription onboarding state.
-enum SubscriptionStatus {
+/// Local trial and pricing-presentation state, independent of paid StoreKit entitlements.
+struct SubscriptionStatus {
 
-    // MARK: - Static properties
+    // MARK: - Types
 
-    /// Indicates whether the user has started the initial free trial.
-    static var hasStartedTrial: Bool {
-        UserDefaults.standard.bool(forKey: trialStartedKey)
+    enum Trial: Equatable {
+        case notStarted
+        case active(daysRemaining: Int)
+        case expired
     }
 
-    /// Indicates whether the trial pricing sheet has already been dismissed.
-    static var hasSeenTrialPricing: Bool {
-        get { UserDefaults.standard.bool(forKey: trialPricingSeenKey) }
-        set { UserDefaults.standard.set(newValue, forKey: trialPricingSeenKey) }
+    enum PricingPrompt: String, Identifiable {
+        case trialStarted, trialExpired
+
+        var id: String { rawValue }
     }
 
-    /// Short status text shown in the profile settings row.
-    static var profileDescription: String {
-        hasStartedTrial ? "Kostenlose Testphase" : ""
+    private enum Key {
+        static let trialStarted = "subscription_trial_started"
+        static let startDate = "subscription_trial_start_time"
+        static let trialStartAcknowledged = "subscription_trial_pricing_seen"
+        static let trialEnded = "subscription_expiration_pricing_seen"
     }
 
-    private static let trialStartedKey = "subscription_trial_started"
-    private static let trialPricingSeenKey = "subscription_trial_pricing_seen"
+    // MARK: - Properties
 
-    // MARK: - Static methods
+    static let trialDays = 10
 
-    /// Starts the free trial if it has not already started.
-    ///
-    /// - Returns: `true` when this call started the trial.
+    private(set) var hasStartedTrial: Bool
+    private(set) var startDate: Date?
+    private(set) var hasAcknowledgedTrialStart: Bool
+    /// Dismissing the trial-ended offer chooses the free tier; paid ownership comes only from StoreKit.
+    private(set) var hasChosenSubscriptionTier: Bool
+    private let defaults: UserDefaults
+
+    // MARK: - Life cycle methods
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        hasStartedTrial = defaults.bool(forKey: Key.trialStarted)
+        startDate = defaults.object(forKey: Key.startDate) as? Date
+        hasAcknowledgedTrialStart = defaults.bool(forKey: Key.trialStartAcknowledged)
+        hasChosenSubscriptionTier = defaults.bool(forKey: Key.trialEnded)
+    }
+
+    // MARK: - Methods
+
+    func trial(at now: Date, calendar: Calendar = .current) -> Trial {
+        guard hasStartedTrial else { return .notStarted }
+        guard let startDate,
+              let expirationDate = calendar.date(byAdding: .day, value: Self.trialDays, to: startDate),
+              now < expirationDate else { return .expired }
+        // Count complete calendar days, keeping a partial final day visible as one day.
+        let elapsedDays = calendar.dateComponents([.day], from: startDate, to: max(startDate, now)).day ?? 0
+        return .active(daysRemaining: max(1, Self.trialDays - elapsedDays))
+    }
+
+    /// Starts only after a call that connected, preserving the existing activation event.
     @discardableResult
-    static func startTrialIfNeeded() -> Bool {
+    mutating func startTrialIfNeeded(at now: Date) -> Bool {
         guard !hasStartedTrial else { return false }
-        UserDefaults.standard.set(true, forKey: trialStartedKey)
+        startDate = now
+        hasStartedTrial = true
+        defaults.set(now, forKey: Key.startDate)
+        defaults.set(true, forKey: Key.trialStarted)
         return true
+    }
+
+    func pricingPrompt(at now: Date, hasPaidSubscription: Bool, hasLoadedEntitlements: Bool) -> PricingPrompt? {
+        switch trial(at: now) {
+            case .notStarted: return nil
+            case .active: return hasAcknowledgedTrialStart ? nil : .trialStarted
+            case .expired:
+                guard hasLoadedEntitlements, !hasPaidSubscription else { return nil }
+                return hasChosenSubscriptionTier ? nil : .trialExpired
+        }
+    }
+
+    /// Dismissing an offer keeps calling available and avoids prompting on every launch.
+    mutating func acknowledge(_ prompt: PricingPrompt) {
+        switch prompt {
+            case .trialStarted:
+                hasAcknowledgedTrialStart = true
+                defaults.set(true, forKey: Key.trialStartAcknowledged)
+            case .trialExpired:
+                hasChosenSubscriptionTier = true
+                defaults.set(true, forKey: Key.trialEnded)
+        }
     }
 
 }

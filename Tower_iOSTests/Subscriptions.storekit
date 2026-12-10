@@ -1,0 +1,82 @@
+{
+  "identifier": "16300001",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {},
+  "subscriptionGroups": [
+    {
+      "id": "16300002",
+      "localizations": [],
+      "name": "TOWER test subscriptions (not production prices)",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "1.00",
+          "familyShareable": false,
+          "groupNumber": 3,
+          "internalID": "16300003",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "20 Minuten Fernassistenz pro Monat",
+              "displayName": "Mini",
+              "locale": "de_DE"
+            }
+          ],
+          "productID": "media.valo.towerios.mini.1month.1",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Mini (test only)",
+          "subscriptionGroupID": "16300002",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.00",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "16300004",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "50 Minuten Fernassistenz pro Monat",
+              "displayName": "Basic",
+              "locale": "de_DE"
+            }
+          ],
+          "productID": "media.valo.towerios.basic.1month.1",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Basic (test only)",
+          "subscriptionGroupID": "16300002",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.00",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "16300005",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "100 Minuten Fernassistenz pro Monat",
+              "displayName": "Power",
+              "locale": "de_DE"
+            }
+          ],
+          "productID": "media.valo.towerios.power.1month.1",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Power (test only)",
+          "subscriptionGroupID": "16300002",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 0
+  }
+}

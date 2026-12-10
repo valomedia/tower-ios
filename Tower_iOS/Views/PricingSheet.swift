@@ -20,7 +20,7 @@ import SwiftUI
 
 // MARK: PricingSheet
 
-/// Pricing presentation shown after the user's free trial starts.
+/// Dismissible pricing offer after a trial starts or ends; never a call-access gate.
 struct PricingSheet: View {
 
     // MARK: - Types
@@ -31,13 +31,23 @@ struct PricingSheet: View {
 
     // MARK: - Properties
 
+    let prompt: SubscriptionStatus.PricingPrompt
+
+    @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    private var hasExpired: Bool {
+        prompt == .trialExpired || subscriptions.trial == .expired
+    }
+
     var body: some View {
         NavigationView {
             PricingView {
                 VStack(alignment: .leading, spacing: Layout.headerSpacing) {
-                    Text("Deine kostenlose Testphase läuft")
+                    Text(hasExpired ? "Deine kostenlose Testphase ist beendet" : "Deine kostenlose Testphase läuft")
                         .font(.title.bold())
-                    Text("Du bist jetzt auf der 10-tägigen kostenlosen Testphase.")
+                    Text(hasExpired
+                         ? "Wähle ein Abo oder nutze TOWER weiterhin kostenlos. Anrufe bleiben möglich."
+                         : "Du bist jetzt auf der \(SubscriptionStatus.trialDays)-tägigen kostenlosen Testphase.")
                     Text("Alle Abos laufen monatlich und ergänzen dein kostenloses Minutenkontingent.")
                         .foregroundStyle(.secondary)
                 }
@@ -45,7 +55,7 @@ struct PricingSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Weiter")
+                    Text(hasExpired ? "Später entscheiden" : "Weiter")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.darkModeAwareProminent)

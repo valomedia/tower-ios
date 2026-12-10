@@ -90,7 +90,12 @@ struct PricingView<Header: View, Footer: View>: View {
             if let errorMessage = subscriptions.productError {
                 Text(errorMessage)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let message = subscriptions.billingMessage {
+                Text(message)
+                    .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
@@ -104,9 +109,6 @@ struct PricingView<Header: View, Footer: View>: View {
         VStack(alignment: .leading, spacing: PricingViewLayout.tierSpacing) {
             if subscriptions.isProcessingPurchase {
                 ProgressView("Kauf wird bearbeitet…")
-            }
-            if let message = subscriptions.billingMessage {
-                Text(message)
             }
             Button("Käufe wiederherstellen") {
                 Task { await subscriptions.restorePurchases() }

@@ -90,8 +90,8 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(store.activeTier, .mini)
 
         try session.expireSubscription(productIdentifier: PricingTier.mini.productID)
-        await store.refresh()
-        try await waitForTier(nil, in: store)
+        try await refreshUntilTier(nil, in: store)
+        XCTAssertNil(store.billingMessage)
         XCTAssertEqual(store.pricingPrompt, .trialExpired)
     }
 
@@ -213,6 +213,26 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(store.billingMessage != nil, expectsMessage, file: file, line: line)
         XCTAssertFalse(store.isProcessingPurchase, file: file, line: line)
         XCTAssertTrue(session.allTransactions().isEmpty, file: file, line: line)
+    }
+
+    /// Forced expiration may propagate after expireSubscription returns.
+    /// Test explicit refresh separately from transaction-listener delivery.
+    @MainActor
+    private func refreshUntilTier(_ tier: PricingTier?, in store: SubscriptionStore) async throws {
+        let deadline = Date().addingTimeInterval(5)
+        repeat {
+            await store.refresh()
+            if store.hasLoadedEntitlements && store.activeTier == tier { return }
+            try await Task.sleep(for: .milliseconds(50))
+        } while Date() < deadline
+
+        for await result in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let transaction) = result {
+                logStep("Remaining entitlement: \(transaction.productID), expires: \(String(describing: transaction.expirationDate))")
+            }
+        }
+        XCTAssertTrue(store.hasLoadedEntitlements)
+        XCTAssertEqual(store.activeTier, tier)
     }
 
     /// Wait for StoreKit's asynchronous listener, without refreshing ownership on its behalf.

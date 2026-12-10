@@ -46,9 +46,9 @@ struct PricingView<Header: View, Footer: View>: View {
                         .font(.headline)
                 }
                 freeMinutes
+                guarantee
                 pricingTiers
                 purchaseSupport
-                guarantee
                 footer
             }
             .padding()

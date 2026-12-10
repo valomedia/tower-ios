@@ -188,7 +188,7 @@ private struct PricingTierView: View {
                         .font(.headline)
                 }
 
-                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "abonnieren") {
+                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "Abonnieren") {
                     Task { await subscriptions.purchase(tier) }
                 }
                 .accessibilityLabel(

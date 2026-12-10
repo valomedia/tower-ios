@@ -19,7 +19,7 @@
 #
 # Run the unit tests on an iPhone simulator.
 #
-# Set SIMULATOR_ID to choose the simulator.
+# Set SIMULATOR_ID to use a simulator other than the default device.
 # Arguments are passed to the xcodebuild invocation that runs the full suite.
 #
 
@@ -27,35 +27,34 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Prefer a booted iPhone simulator, otherwise the first iPhone of the newest iOS runtime.
+readonly simulator_name="iPhone 18 Pro Max"
+
+# Find the default device on the newest installed iOS runtime.
 find_simulator() {
-  xcrun simctl list devices available | awk '
+  xcrun simctl list devices available | awk -v name="${simulator_name}" '
     /^-- / {
       is_ios = ($2 == "iOS")
       split($3, version, ".")
       runtime = version[1] * 1000 + version[2]
       next
     }
-    is_ios && /iPhone/ && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) {
+    is_ios && index($0, "    " name " (") == 1 && runtime >= newest_runtime \
+      && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) {
+      newest_runtime = runtime
       id = substr($0, RSTART, RLENGTH)
-      if (/\(Booted\)/ && booted == "") booted = id
-      if (runtime > newest_runtime) { newest_runtime = runtime; newest = id }
     }
-    END { print (booted != "" ? booted : newest) }'
+    END { print id }'
 }
 
 readonly simulator_id="${SIMULATOR_ID:-$(find_simulator)}"
 
 if [[ -z "${simulator_id}" ]]; then
-  echo "No available iPhone simulator found." >&2
+  echo "No available ${simulator_name} simulator found." >&2
   xcrun simctl list devices available >&2
   exit 1
 fi
 
 echo "Using simulator: ${simulator_id}"
-
-# Boot once up front; xcodebuild otherwise boots and shuts down the simulator for every invocation.
-xcrun simctl bootstatus "${simulator_id}" -b
 
 readonly xcodebuild_arguments=(
   -workspace Tower_iOS.xcworkspace
@@ -67,7 +66,11 @@ readonly xcodebuild_arguments=(
   CODE_SIGNING_ALLOWED=NO
 )
 
+# Build before booting: the first boot of a fresh simulator slows a concurrent build down severely.
 xcodebuild build-for-testing "${xcodebuild_arguments[@]}"
+
+# Boot once here; xcodebuild otherwise boots and shuts down the simulator for every invocation.
+xcrun simctl bootstatus "${simulator_id}" -b
 
 # On a fresh simulator, SKTestSession opens the process's StoreKit connection before it has
 # saved its configuration, which sends that process's purchases to the App Store sandbox.

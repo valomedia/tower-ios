@@ -7,10 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		E16300022E00000100000001 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300012E00000100000001 /* SubscriptionStore.swift */; };
-		E16300042E00000100000001 /* SubscriptionStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300032E00000100000001 /* SubscriptionStatusTests.swift */; };
-		E16300062E00000100000001 /* SubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300052E00000100000001 /* SubscriptionStoreTests.swift */; };
-		E16300082E00000100000001 /* Subscriptions.storekit in Resources */ = {isa = PBXBuildFile; fileRef = E16300072E00000100000001 /* Subscriptions.storekit */; };
 		1420B18B2DC3BE3C00FA491B /* ContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1420B18A2DC3BE3400FA491B /* ContactView.swift */; };
 		14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 14574E082DD610C9000BB638 /* camera-switch-tone.mp3 */; };
 		14574E0B2DD61218000BB638 /* AVPlayerItem+cameraSwitchTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14574E0A2DD611F2000BB638 /* AVPlayerItem+cameraSwitchTone.swift */; };
@@ -35,6 +31,10 @@
 		E154D2662C9844B1004751CF /* call-ringback-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E154D2622C9844B1004751CF /* call-ringback-tone.mp3 */; };
 		E1588FB92D8F4E5600501EFE /* UpdatePrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1588FB82D8F4E5600501EFE /* UpdatePrompt.swift */; };
 		E15F9B312CD64B0D005FBB8C /* CallQualityLevel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E15F9B302CD64B01005FBB8C /* CallQualityLevel.swift */; };
+		E16300022E00000100000001 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300012E00000100000001 /* SubscriptionStore.swift */; };
+		E16300042E00000100000001 /* SubscriptionStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300032E00000100000001 /* SubscriptionStatusTests.swift */; };
+		E16300062E00000100000001 /* SubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16300052E00000100000001 /* SubscriptionStoreTests.swift */; };
+		E16300082E00000100000001 /* Subscriptions.storekit in Resources */ = {isa = PBXBuildFile; fileRef = E16300072E00000100000001 /* Subscriptions.storekit */; };
 		E1638CB82C48FC5A003A8A1B /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1638CB72C48FC5A003A8A1B /* CameraController.swift */; };
 		E17A00042E00000100000001 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E17A00032E00000100000001 /* ProfileEditView.swift */; };
 		E18C490E2D41A0BA00C40146 /* UserProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = E18C490D2D41A0BA00C40146 /* UserProfile.swift */; };
@@ -155,10 +155,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		E16300012E00000100000001 /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStore.swift; sourceTree = "<group>"; };
-		E16300032E00000100000001 /* SubscriptionStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStatusTests.swift; sourceTree = "<group>"; };
-		E16300052E00000100000001 /* SubscriptionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStoreTests.swift; sourceTree = "<group>"; };
-		E16300072E00000100000001 /* Subscriptions.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Subscriptions.storekit; sourceTree = "<group>"; };
 		1270353A5A25954DBD14923E /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		12951A18D2A6A277AC687368 /* Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; path = "Target Support Files/Pods-Tower_iOS-Tower_iOSUITests/Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1420B18A2DC3BE3400FA491B /* ContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactView.swift; sourceTree = "<group>"; };
@@ -191,6 +187,10 @@
 		E1588FB82D8F4E5600501EFE /* UpdatePrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePrompt.swift; sourceTree = "<group>"; };
 		E15E8B962C6D497E00BC8B90 /* ACKNOWLEDGEMENTS.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ACKNOWLEDGEMENTS.txt; sourceTree = "<group>"; };
 		E15F9B302CD64B01005FBB8C /* CallQualityLevel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallQualityLevel.swift; sourceTree = "<group>"; };
+		E16300012E00000100000001 /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStore.swift; sourceTree = "<group>"; };
+		E16300032E00000100000001 /* SubscriptionStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStatusTests.swift; sourceTree = "<group>"; };
+		E16300052E00000100000001 /* SubscriptionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStoreTests.swift; sourceTree = "<group>"; };
+		E16300072E00000100000001 /* Subscriptions.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Subscriptions.storekit; sourceTree = "<group>"; };
 		E1638CB72C48FC5A003A8A1B /* CameraController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		E17A00032E00000100000001 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 		E181F16C2BF11AE00081A83D /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitkeep; sourceTree = "<group>"; };
@@ -1037,6 +1037,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(BUILT_PRODUCTS_DIR)/Tower_iOS.app/Tower_iOS";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 56PYS8YMG4;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
@@ -1115,6 +1116,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(BUILT_PRODUCTS_DIR)/Tower_iOS.app/Tower_iOS";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 56PYS8YMG4;
 				FRAMEWORK_SEARCH_PATHS = "$(inherited)";
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;

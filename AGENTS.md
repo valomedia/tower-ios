@@ -11,11 +11,12 @@
 
 - `pod install` - install or refresh CocoaPods dependencies.
 - `scripts/lint` - run SwiftLint through the CocoaPods-installed binary.
-- `xcodebuild test -workspace Tower_iOS.xcworkspace -scheme Tower_iOS -destination "platform=iOS Simulator,name=<iPhone simulator>,OS=latest" -only-testing:Tower_iOSTests CODE_SIGNING_ALLOWED=NO` - run unit tests on macOS with Xcode.
+- `scripts/test` - run unit tests on an iPhone simulator;
+  set `SIMULATOR_ID` to choose the simulator.
 - `.github/workflows/ios-tests.yml` contains the CI lint,
   build,
   and unit-test jobs,
-  including simulator discovery for unit tests.
+  which run unit tests through `scripts/test`.
 
 ## Structure
 
@@ -73,6 +74,6 @@
 
 ## Verification
 
-- For code changes, run the Xcode unit-test command above on macOS when Xcode is available.
+- For code changes, run `scripts/test` on macOS when Xcode is available.
 - If Xcode is not available,
   at least verify affected files directly and mention that the iOS test suite could not be run.

@@ -83,25 +83,7 @@ jobs:
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          SIMULATOR_NAME="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {gsub(/^ +| +$/, "", $1); print $1; exit}')"
-
-          if [ -z "${SIMULATOR_NAME}" ]; then
-            echo "No available iPhone simulator found." >&2
-            xcrun simctl list devices available >&2
-            exit 1
-          fi
-
-          echo "Using simulator: ${SIMULATOR_NAME}"
-          xcodebuild test \
-            -workspace Tower_iOS.xcworkspace \
-            -scheme Tower_iOS \
-            -destination "platform=iOS Simulator,name=${SIMULATOR_NAME},OS=latest" \
-            -only-testing:Tower_iOSTests \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 120 \
-            -maximum-test-execution-time-allowance 120 \
-            -resultBundlePath "$RUNNER_TEMP/TowerUnitTests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/TowerUnitTests.log"
+          scripts/test -resultBundlePath "$RUNNER_TEMP/TowerUnitTests.xcresult" 2>&1 | tee "$RUNNER_TEMP/TowerUnitTests.log"
 
       - name: Upload unit-test diagnostics
         if: always()

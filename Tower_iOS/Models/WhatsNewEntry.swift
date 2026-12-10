@@ -33,6 +33,17 @@ struct WhatsNewEntry: Identifiable {
     ///
     static let all: [WhatsNewEntry] = [
         WhatsNewEntry(
+            id: "v1.6.0",
+            version: "Version 1.6.0",
+            title: "Was gibt's neues in Tower Assist?",
+            body: """
+                  Ab sofort kannst du dein Minutenpaket direkt in der App auswählen und kaufen.
+                  Du findest die Pakete im Profil unter „Abonnement“.
+                  Außerdem haben wir wie bei jedem Update kleine Fehler behoben
+                  und die App etwas schneller gemacht.
+                  """
+        )
+        WhatsNewEntry(
             id: "v1.5.0",
             version: "Version 1.5.0",
             title: "Was gibt's neues in Tower Assist?",

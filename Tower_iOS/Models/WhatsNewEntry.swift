@@ -42,7 +42,7 @@ struct WhatsNewEntry: Identifiable {
                   Außerdem haben wir wie bei jedem Update kleine Fehler behoben
                   und die App etwas schneller gemacht.
                   """
-        )
+        ),
         WhatsNewEntry(
             id: "v1.5.0",
             version: "Version 1.5.0",

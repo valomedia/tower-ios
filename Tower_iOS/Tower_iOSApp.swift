@@ -56,12 +56,8 @@ struct Tower_iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            // Hosted unit tests create their own stores after configuring StoreKitTest.
-            // Starting the app's listener first can bind StoreKit to the real sandbox.
-            if NSClassFromString("XCTestCase") == nil {
-                ContentView()
-                    .environmentObject(subscriptions)
-            }
+            ContentView()
+                .environmentObject(subscriptions)
         }
     }
 

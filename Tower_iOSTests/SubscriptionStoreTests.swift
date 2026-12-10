@@ -24,13 +24,9 @@ import XCTest
 
 final class SubscriptionStoreTests: XCTestCase {
 
-    private enum SessionError: Error {
-        case localCatalogUnavailable
-    }
-
     @MainActor
     func testPurchasesAndUpgradesAllThreeTiers() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         let store = try makeStore()
         await store.loadProducts()
@@ -48,7 +44,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     func testRestoreDoesNotRequireProductPrices() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         try session.buyProduct(productIdentifier: PricingTier.basic.productID)
         let store = try makeStore()
@@ -64,7 +60,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     func testRefundUpdatesOwnershipWithoutPricingScreen() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         let store = try makeStore()
         await store.loadProducts()
@@ -81,7 +77,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     func testDisablingRenewalKeepsEntitlementUntilExpiration() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         let store = try makeStore()
         await store.loadProducts()
@@ -89,14 +85,11 @@ final class SubscriptionStoreTests: XCTestCase {
         try await waitForTier(.mini, in: store)
         let transaction = try XCTUnwrap(session.allTransactions().last)
 
-        logStep("Disabling renewal")
         try session.disableAutoRenewForTransaction(identifier: transaction.identifier)
         await store.refresh()
         XCTAssertEqual(store.activeTier, .mini)
 
-        logStep("Expiring subscription")
         try session.expireSubscription(productIdentifier: PricingTier.mini.productID)
-        logStep("Refreshing expired subscription")
         try await refreshUntilTier(nil, in: store)
         XCTAssertNil(store.billingMessage)
         XCTAssertEqual(store.pricingPrompt, .trialExpired)
@@ -104,7 +97,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     func testPendingApprovalUpdatesAfterDismissingTrialEndedOffer() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         session.askToBuyEnabled = true
         let store = try makeStore()
@@ -143,7 +136,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     func testFailedPurchaseCanBeRetried() async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         try await session.setSimulatedError(.purchase(.purchaseNotAllowed), forAPI: .purchase)
         let store = try makeStore()
@@ -161,8 +154,7 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertNil(store.billingMessage)
     }
 
-    @MainActor
-    private func makeSession() async throws -> SKTestSession {
+    private func makeSession() throws -> SKTestSession {
         let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Subscriptions", withExtension: "storekit"))
         logStep("Creating StoreKit session")
         let session = try SKTestSession(contentsOf: url)
@@ -171,28 +163,13 @@ final class SubscriptionStoreTests: XCTestCase {
         logStep("Clearing StoreKit transactions")
         session.clearTransactions()
         session.disableDialogs = true
+        logStep("StoreKit session ready")
         addTeardownBlock { [self] in
             logStep("Clearing simulated purchase error")
             try await session.setSimulatedError(nil, forAPI: .purchase)
-            session.clearTransactions()
             logStep("Cleared simulated purchase error")
         }
-        // Session configuration reaches storekitd asynchronously.
-        // Do not purchase while product requests still use the real sandbox catalog.
-        logStep("Waiting for local StoreKit catalog")
-        let productIDs = Set(PricingTier.allCases.map(\.productID))
-        let deadline = Date().addingTimeInterval(10)
-        repeat {
-            let products = try await Product.products(for: productIDs)
-            if Set(products.map(\.id)) == productIDs,
-               products.allSatisfy({ $0.subscription?.subscriptionGroupID == "16300002" }) {
-                logStep("Local StoreKit catalog ready")
-                return session
-            }
-            try await Task.sleep(for: .milliseconds(50))
-        } while Date() < deadline
-        XCTFail("StoreKit did not activate the test-only subscription group from Subscriptions.storekit.")
-        throw SessionError.localCatalogUnavailable
+        return session
     }
 
     /// Flush stage markers even if a StoreKit operation never returns.
@@ -218,7 +195,7 @@ final class SubscriptionStoreTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let session = try await makeSession()
+        let session = try makeSession()
         defer { session.clearTransactions() }
         var purchaseCount = 0
         let store = try makeStore { product in

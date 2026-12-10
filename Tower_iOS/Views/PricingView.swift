@@ -188,9 +188,12 @@ private struct PricingTierView: View {
                         .font(.headline)
                 }
 
-                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "\(displayName) abonnieren") {
+                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "abonnieren") {
                     Task { await subscriptions.purchase(tier) }
                 }
+                .accessibilityLabel(
+                    subscriptions.activeTier == tier ? "\(displayName), aktuelles Abo" : "\(displayName) abonnieren"
+                )
                 .buttonStyle(.darkModeAwareProminent)
                 .disabled(product == nil || subscriptions.isProcessingPurchase || subscriptions.activeTier == tier)
             }

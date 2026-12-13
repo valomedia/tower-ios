@@ -74,7 +74,7 @@ class NewsletterApi {
         request.httpMethod = "POST"
         request.httpBody = Data(body.utf8)
 
-        _ = try? await URLSession.shared.data(for: request)
+        _ = try? await APITransport.session.data(for: request)
     }
 
 }

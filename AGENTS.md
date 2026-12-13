@@ -13,10 +13,12 @@
 - `scripts/lint` - run SwiftLint through the CocoaPods-installed binary.
 - `scripts/test` - run unit tests on an iPhone simulator;
   set `SIMULATOR_ID` to choose the simulator.
+- `TEST_TARGET=Tower_iOSUITests scripts/test -resultBundlePath /tmp/TowerUITests.xcresult` -
+  run mocked-backend UI tests and retain screenshots in the result bundle.
 - `.github/workflows/ios-tests.yml` contains the CI lint,
   build,
-  and unit-test jobs,
-  which run unit tests through `scripts/test`.
+  unit-test,
+  and UI-test jobs.
 
 ## Structure
 
@@ -71,6 +73,21 @@
 - If local testing requires temporary settings or credentials,
   keep them in the installed app's preferences or iOS Settings after installation,
   not in source-controlled files.
+
+## UI tests
+
+- Configure every UI-test launch with `XCUIApplication.useMockBackend`.
+  `APITransport.swift` installs Debug-only in-app HTTP fixtures;
+  a protocol registered in the UI-test runner cannot intercept the separate app process.
+- Use `APITransport.session` for application-owned HTTP requests,
+  including newsletter requests and uploads,
+  so unexpected requests cannot escape to a live backend during UI tests.
+- Test launches reset app preferences unless explicitly preserving them for a relaunch check.
+  Use a dedicated simulator.
+  Permission prompts and StoreKit entitlements are bypassed in these scenarios;
+  real calling and purchase tests need separate fixtures.
+- Wait for meaningful UI state before attaching named screenshots with `.keepAlways`.
+  CI retains them inside `TowerUITests.xcresult` in `ui-test-diagnostics`.
 
 ## Verification
 

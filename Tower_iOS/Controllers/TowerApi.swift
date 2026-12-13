@@ -105,7 +105,7 @@ class TowerApi {
         request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
 
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await APITransport.session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw TowerError.invalidEndpoint
         }
@@ -133,7 +133,7 @@ class TowerApi {
         _ body: Codable? = nil,
         as type: T.Type = [String: String].self
     ) async throws -> T where T: Decodable {
-        let url = URL(string: Settings.endpointPreference + path)
+        let url = URL(string: APITransport.towerEndpoint + path)
         guard let url else { throw TowerError.invalidEndpoint }
 
         var request = URLRequest(url: url)
@@ -144,7 +144,7 @@ class TowerApi {
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         }
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await APITransport.session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw TowerError.invalidEndpoint
         }

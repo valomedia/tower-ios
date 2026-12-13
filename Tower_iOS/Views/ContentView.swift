@@ -50,6 +50,9 @@ struct ContentView: View {
                     .buttonStyle(.darkModeAwareProminent)
                     .disabled(!isConnected)
                     .accessibilityHidden(!isConnected)
+                    #if DEBUG
+                    .if(UITestBackend.isEnabled) { $0.accessibilityValue(uiTestRequests.summary) }
+                    #endif
                     .padding()
                 Spacer()
             }
@@ -115,6 +118,10 @@ struct ContentView: View {
     }
 
     @StateObject private var env = TowerEnvironment()
+
+    #if DEBUG
+    @ObservedObject private var uiTestRequests = UITestBackend.requests
+    #endif
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
 
@@ -202,6 +209,10 @@ struct ContentView: View {
                 isPresentingOnboardingSheet
                     = AVAudioSession.sharedInstance().recordPermission != .granted
                     || AVCaptureDevice.authorizationStatus(for: .video) != .authorized
+                #if DEBUG
+                // Backend UI tests do not exercise OS permission prompts or start real calls.
+                if UITestBackend.isEnabled { isPresentingOnboardingSheet = false }
+                #endif
 
                 guard !isPresentingOnboardingSheet else { return }
 

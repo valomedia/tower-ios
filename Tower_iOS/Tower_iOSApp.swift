@@ -29,10 +29,14 @@ struct Tower_iOSApp: App {
 
     // MARK: - Life cycle methods
 
-    /// Constructor.
-    ///
-    /// Configure the public settings metadata and audio session.
+    /// Configures settings metadata, audio, and app-scoped subscription state.
+    /// Debug UI-test launches prepare isolated preferences before any state reads them.
     init() {
+        #if DEBUG
+        UITestBackend.prepare()
+        #endif
+        _subscriptions = StateObject(wrappedValue: SubscriptionStore())
+
         Settings.namePreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as! String
         Settings.identifierPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleIdentifier") as! String
         Settings.versionPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
@@ -52,7 +56,7 @@ struct Tower_iOSApp: App {
 
     // MARK: - Properties
 
-    @StateObject private var subscriptions = SubscriptionStore()
+    @StateObject private var subscriptions: SubscriptionStore
 
     var body: some Scene {
         WindowGroup {

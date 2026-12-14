@@ -112,7 +112,8 @@ struct ContentView: View {
                 UpdatePrompt().interactiveDismissDisabled()
             }
             .onChange(of: phase) { phase in
-                if (phase == .active && env.errorWrapper == nil) { login() }
+                isSceneActive = phase == .active
+                if (isSceneActive && env.errorWrapper == nil) { login() }
             }
             .environmentObject(env)
     }
@@ -124,6 +125,9 @@ struct ContentView: View {
     #endif
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    // Async login work must read live state, not the environment snapshot captured by onChange.
+    @State private var isSceneActive = false
 
     @State private var isLoggingIn = false
 
@@ -161,7 +165,7 @@ struct ContentView: View {
     // MARK: - Methods
 
     private func presentTrialStartIfNeeded() {
-        guard phase == .active, env.errorWrapper == nil,
+        guard isSceneActive, env.errorWrapper == nil,
               subscriptions.pricingPrompt == .trialStarted else { return }
         presentedPricingPrompt = .trialStarted
         isPresentingPricingSheet = true
@@ -230,7 +234,7 @@ struct ContentView: View {
 
                 // Offer pricing after the trial starts or expires, without restricting calls.
                 await subscriptions.refresh()
-                guard phase == .active, !isPresentingCallSheet, env.errorWrapper == nil else { return }
+                guard isSceneActive, !isPresentingCallSheet, env.errorWrapper == nil else { return }
                 if let prompt = subscriptions.pricingPrompt {
                     presentedPricingPrompt = prompt
                     shouldResumeLoginAfterPricing = true

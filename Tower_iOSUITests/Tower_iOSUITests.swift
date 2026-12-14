@@ -59,10 +59,10 @@ final class Tower_iOSUITests: XCTestCase {
         XCTAssertFalse(signup.isEnabled)
         screenshot("01 - Signup requires a name and email")
 
-        enter("Alex", in: app.textFields["Vorname"])
+        enter("Alex", in: app.textFields["signup.firstName"])
         XCTAssertFalse(signup.isEnabled)
-        enter("Test", in: app.textFields["Nachname"])
-        enter("alex@example.com\n", in: app.textFields["E-Mail-Adresse"])
+        enter("Test", in: app.textFields["signup.lastName"])
+        enter("alex@example.com\n", in: app.textFields["signup.email"])
         XCTAssertTrue(signup.isEnabled)
         if !signup.isHittable { app.swipeUp() }
         waitUntilHittable(signup)
@@ -173,9 +173,9 @@ final class Tower_iOSUITests: XCTestCase {
         waitUntilHittable(profile)
         profile.tap()
         XCTAssertTrue(app.navigationBars["Profil"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.textFields["Vorname"].value as? String, "Alex")
-        XCTAssertEqual(app.textFields["Nachname"].value as? String, "Test")
-        let email = app.textFields["E-Mail-Adresse"]
+        XCTAssertEqual(app.textFields["profile.firstName"].value as? String, "Alex")
+        XCTAssertEqual(app.textFields["profile.lastName"].value as? String, "Test")
+        let email = app.textFields["profile.email"]
         if !email.isHittable { app.swipeUp() }
         XCTAssertEqual(email.value as? String, "alex@example.com")
     }

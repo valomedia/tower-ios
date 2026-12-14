@@ -39,18 +39,21 @@ struct SignupSheet: View {
                         TextField(text: $firstName, prompt: Text("Erforderlich")) {
                             Text("Vorname")
                         }
+                        .accessibilityIdentifier("signup.firstName")
                     }
                     HStack {
                         Text("Nachname")
                         TextField(text: $lastName, prompt: Text("Optional")) {
                             Text("Nachname")
                         }
+                        .accessibilityIdentifier("signup.lastName")
                     }
                     HStack {
                         Text("e-Mail")
                         TextField(text: $email, prompt: Text("Erforderlich")) {
                             Text("E-Mail-Adresse")
                         }
+                            .accessibilityIdentifier("signup.email")
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)

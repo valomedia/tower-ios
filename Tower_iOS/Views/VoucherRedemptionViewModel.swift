@@ -21,7 +21,7 @@ import Foundation
 
 /// Screen-local voucher entry and redemption feedback, independent of StoreKit subscriptions.
 @MainActor
-final class VoucherRedemptionModel: ObservableObject {
+final class VoucherRedemptionViewModel: ObservableObject {
 
     /// The state of the most recent redemption attempt.
     enum Phase: Equatable {

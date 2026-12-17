@@ -21,7 +21,7 @@ import SwiftUI
 /// Voucher entry and the latest redemption receipt at the bottom of the subscription screen.
 struct VoucherRedemptionView: View {
 
-    @StateObject private var model = VoucherRedemptionModel()
+    @StateObject private var model = VoucherRedemptionViewModel()
     @FocusState private var isCodeFocused: Bool
 
     /// An accessible form with inline progress, confirmation and failure feedback.

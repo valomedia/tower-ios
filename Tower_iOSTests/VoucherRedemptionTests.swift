@@ -42,7 +42,7 @@ final class VoucherRedemptionTests: XCTestCase {
 
     @MainActor
     func testEmptyInputDoesNotSubmit() async {
-        let model = VoucherRedemptionModel { _ in
+        let model = VoucherRedemptionViewModel { _ in
             XCTFail("Empty input must not reach the backend")
             throw TowerError.unexpectedError
         }
@@ -56,7 +56,7 @@ final class VoucherRedemptionTests: XCTestCase {
 
     @MainActor
     func testMalformedCodesDoNotSubmit() async {
-        let model = VoucherRedemptionModel { _ in
+        let model = VoucherRedemptionViewModel { _ in
             XCTFail("Malformed input must not reach the backend")
             throw TowerError.unexpectedError
         }
@@ -73,7 +73,7 @@ final class VoucherRedemptionTests: XCTestCase {
     func testNormalizesInputAndShowsReturnedNameAndExpiry() async throws {
         let voucher = try receipt()
         var submittedCodes: [String] = []
-        let model = VoucherRedemptionModel { code in
+        let model = VoucherRedemptionViewModel { code in
             submittedCodes.append(code)
             return voucher
         }
@@ -99,7 +99,7 @@ final class VoucherRedemptionTests: XCTestCase {
         let started = expectation(description: "Redemption started")
         var continuation: CheckedContinuation<RedeemVoucherResponse, Never>?
         var requests = 0
-        let model = VoucherRedemptionModel { _ in
+        let model = VoucherRedemptionViewModel { _ in
             requests += 1
             // Let a duplicate return so the assertion fails instead of suspending this test indefinitely.
             guard requests == 1 else { return voucher }
@@ -128,7 +128,7 @@ final class VoucherRedemptionTests: XCTestCase {
     func testRejectionPreservesInputAndAllowsExplicitRetry() async throws {
         let voucher = try receipt()
         var requests = 0
-        let model = VoucherRedemptionModel { _ in
+        let model = VoucherRedemptionViewModel { _ in
             requests += 1
             if requests == 1 { throw TowerError.notFound }
             return voucher
@@ -154,7 +154,7 @@ final class VoucherRedemptionTests: XCTestCase {
             (.badRequest, "prüfe deine Eingabe")
         ]
         for (error, expectedMessage) in cases {
-            let model = VoucherRedemptionModel { _ in throw error }
+            let model = VoucherRedemptionViewModel { _ in throw error }
             model.code = "ABCD-2345"
             await model.redeem()
 
@@ -173,7 +173,7 @@ final class VoucherRedemptionTests: XCTestCase {
         ]
         for error in errors {
             var requests = 0
-            let model = VoucherRedemptionModel { _ in
+            let model = VoucherRedemptionViewModel { _ in
                 requests += 1
                 throw error
             }

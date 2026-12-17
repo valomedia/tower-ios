@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E21700022E00000100000001 /* APITransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700012E00000100000001 /* APITransport.swift */; };
 		1420B18B2DC3BE3C00FA491B /* ContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1420B18A2DC3BE3400FA491B /* ContactView.swift */; };
 		14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 14574E082DD610C9000BB638 /* camera-switch-tone.mp3 */; };
 		14574E0B2DD61218000BB638 /* AVPlayerItem+cameraSwitchTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14574E0A2DD611F2000BB638 /* AVPlayerItem+cameraSwitchTone.swift */; };
@@ -155,6 +156,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E21700012E00000100000001 /* APITransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APITransport.swift; sourceTree = "<group>"; };
 		1270353A5A25954DBD14923E /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		12951A18D2A6A277AC687368 /* Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; path = "Target Support Files/Pods-Tower_iOS-Tower_iOSUITests/Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1420B18A2DC3BE3400FA491B /* ContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactView.swift; sourceTree = "<group>"; };
@@ -355,6 +357,7 @@
 				E9E9787B1722DC8C49605991 /* CallController.swift */,
 				E1638CB72C48FC5A003A8A1B /* CameraController.swift */,
 				E13F5A6F2D53E3180067CDFD /* NewsletterApi.swift */,
+				E21700012E00000100000001 /* APITransport.swift */,
 				E9E97F1B5AB45A46393533FC /* PreviewProvider+env.swift */,
 				E9E97EBFD1B3060D27E32B34 /* TowerApi.swift */,
 				E9E9700F363770A1847466DE /* TowerEnvironment.swift */,
@@ -910,6 +913,7 @@
 				E1E32B332D08C00600617B34 /* AssistanceSessionState.swift in Sources */,
 				E1A6F9432D10C00300A28CA4 /* VideoStreamResolution+dimensions.swift in Sources */,
 				E13F5A702D53E3180067CDFD /* NewsletterApi.swift in Sources */,
+				E21700022E00000100000001 /* APITransport.swift in Sources */,
 				E9E9785836011CE532198B31 /* OnboardingSheet.swift in Sources */,
 				E1A6F9492D122C3000A28CA4 /* CMVideoDimensions+CustomStringConvertible.swift in Sources */,
 				E9E97D676B5FC0654D0AE376 /* TrailingIconLabelStyle.swift in Sources */,

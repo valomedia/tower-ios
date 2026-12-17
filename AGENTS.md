@@ -9,6 +9,15 @@
 
 - `scripts/test` - run unit tests on an iPhone simulator;
   set `SIMULATOR_ID` to choose the simulator.
+- `TEST_TARGET=Tower_iOSUITests scripts/test -resultBundlePath /tmp/TowerUITests.xcresult` -
+  run mocked-backend UI tests and retain reviewer screenshots.
+- Configure UI-test launches with `XCUIApplication.useMockBackend`.
+  Preferences reset by default; use a dedicated simulator.
+  The Debug-only fixtures run inside the app process,
+  bypassing permission prompts and StoreKit entitlements.
+- Route application-owned HTTP requests through `APITransport.session`
+  so UI-test requests cannot escape to live services.
+  Unexpected requests fail immediately.
 
 ## Structure
 

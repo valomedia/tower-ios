@@ -64,13 +64,20 @@ final class Tower_iOSUITestsLaunchTests: XCTestCase {
 
     /// Take a screenshot.
     ///
-    /// This will launch the application and take a screenshot of the initial screen displayed after launch.
+    /// Launches with an isolated backend and waits for the home screen before capturing it.
     ///
     /// - Throws:
     ///
     func testLaunch() throws {
         let app = XCUIApplication()
+        app.useMockBackend("home")
         app.launch()
+        defer { app.terminate() }
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND hittable == true AND enabled == true"),
+            object: app.buttons["Jetzt anrufen"]
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
 
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Launch Screen"

@@ -50,6 +50,9 @@ struct ContentView: View {
                     .buttonStyle(.darkModeAwareProminent)
                     .disabled(!isConnected)
                     .accessibilityHidden(!isConnected)
+                    #if DEBUG
+                    .if(UITestBackend.isEnabled) { $0.accessibilityValue(uiTestRequests.summary) }
+                    #endif
                     .padding()
                 Spacer()
             }
@@ -109,14 +112,22 @@ struct ContentView: View {
                 UpdatePrompt().interactiveDismissDisabled()
             }
             .onChange(of: phase) { phase in
-                if (phase == .active && env.errorWrapper == nil) { login() }
+                isSceneActive = phase == .active
+                if (isSceneActive && env.errorWrapper == nil) { login() }
             }
             .environmentObject(env)
     }
 
     @StateObject private var env = TowerEnvironment()
 
+    #if DEBUG
+    @ObservedObject private var uiTestRequests = UITestBackend.requests
+    #endif
+
     @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    // Async login work must read live state, not the environment snapshot captured by onChange.
+    @State private var isSceneActive = false
 
     @State private var isLoggingIn = false
 
@@ -154,7 +165,7 @@ struct ContentView: View {
     // MARK: - Methods
 
     private func presentTrialStartIfNeeded() {
-        guard phase == .active, env.errorWrapper == nil,
+        guard isSceneActive, env.errorWrapper == nil,
               subscriptions.pricingPrompt == .trialStarted else { return }
         presentedPricingPrompt = .trialStarted
         isPresentingPricingSheet = true
@@ -202,6 +213,10 @@ struct ContentView: View {
                 isPresentingOnboardingSheet
                     = AVAudioSession.sharedInstance().recordPermission != .granted
                     || AVCaptureDevice.authorizationStatus(for: .video) != .authorized
+                #if DEBUG
+                // Backend UI tests do not exercise OS permission prompts or start real calls.
+                if UITestBackend.isEnabled { isPresentingOnboardingSheet = false }
+                #endif
 
                 guard !isPresentingOnboardingSheet else { return }
 
@@ -219,7 +234,7 @@ struct ContentView: View {
 
                 // Offer pricing after the trial starts or expires, without restricting calls.
                 await subscriptions.refresh()
-                guard phase == .active, !isPresentingCallSheet, env.errorWrapper == nil else { return }
+                guard isSceneActive, !isPresentingCallSheet, env.errorWrapper == nil else { return }
                 if let prompt = subscriptions.pricingPrompt {
                     presentedPricingPrompt = prompt
                     shouldResumeLoginAfterPricing = true

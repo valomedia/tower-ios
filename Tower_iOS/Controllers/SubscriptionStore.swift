@@ -74,6 +74,10 @@ final class SubscriptionStore: ObservableObject {
     ) {
         self.status = status
         self.purchaseProduct = purchaseProduct
+        #if DEBUG
+        // These UI scenarios exercise HTTP and local state, not App Store purchases.
+        if UITestBackend.isEnabled { return }
+        #endif
         transactionTask = Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 guard !Task.isCancelled else { return }
@@ -127,6 +131,13 @@ final class SubscriptionStore: ObservableObject {
     /// Price-loading failures do not affect ownership or trial presentation.
     func refresh() async {
         now = Date()
+        #if DEBUG
+        if UITestBackend.isEnabled {
+            activeTier = nil
+            hasLoadedEntitlements = true
+            return
+        }
+        #endif
         refreshGeneration += 1
         let generation = refreshGeneration
         var tiers: [PricingTier] = []

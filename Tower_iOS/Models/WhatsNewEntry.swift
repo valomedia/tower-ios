@@ -33,13 +33,27 @@ struct WhatsNewEntry: Identifiable {
     ///
     static let all: [WhatsNewEntry] = [
         WhatsNewEntry(
+            id: "v1.7.0",
+            version: "Version 1.7.0",
+            title: "Was gibt's neues in Tower Assist?",
+            body: """
+                  Gutscheine kannst du jetzt direkt in der App einlösen: \
+                  Im Profil unter „Abonnement“ gibst du den Code ein. \
+                  Außerdem haben wir wie bei jedem Update kleine Fehler behoben \
+                  und die App etwas schneller gemacht. \
+                  Fragen dazu? \
+                  Schreib uns an \
+                  [info@tower-assist.de](mailto:info@tower-assist.de).
+                  """
+        ),
+        WhatsNewEntry(
             id: "v1.6.0",
             version: "Version 1.6.0",
             title: "Was gibt's neues in Tower Assist?",
             body: """
-                  Ab sofort kannst du dein Minutenpaket direkt in der App auswählen und kaufen.
-                  Du findest die Pakete im Profil unter „Abonnement“.
-                  Außerdem haben wir wie bei jedem Update kleine Fehler behoben
+                  Ab sofort kannst du dein Minutenpaket direkt in der App auswählen und kaufen. \
+                  Du findest die Pakete im Profil unter „Abonnement“. \
+                  Außerdem haben wir wie bei jedem Update kleine Fehler behoben \
                   und die App etwas schneller gemacht.
                   """
         ),
@@ -48,16 +62,16 @@ struct WhatsNewEntry: Identifiable {
             version: "Version 1.5.0",
             title: "Was gibt's neues in Tower Assist?",
             body: """
-                  Kurz nach dem letzten Update folgt der nächste Schritt:
-                  Im Profil Unter „Abonnement“
-                  findest du jetzt alle Minutenpakete
-                  mit ihren Preisen.
-                  Hast du Fragen dazu?
-                  Ruf uns gern an,
-                  wir erklären dir alles in Ruhe.
-                  Außerdem haben wir
-                  wie bei jedem Update
-                  kleine Fehler behoben
+                  Kurz nach dem letzten Update folgt der nächste Schritt: \
+                  Im Profil Unter „Abonnement“ \
+                  findest du jetzt alle Minutenpakete \
+                  mit ihren Preisen. \
+                  Hast du Fragen dazu? \
+                  Ruf uns gern an, \
+                  wir erklären dir alles in Ruhe. \
+                  Außerdem haben wir \
+                  wie bei jedem Update \
+                  kleine Fehler behoben \
                   und die App etwas schneller gemacht.
                   """
         ),

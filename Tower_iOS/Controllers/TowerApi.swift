@@ -59,6 +59,25 @@ class TowerApi {
             as: RegisterUserResponse.self)
     }
 
+    /// Redeems a voucher for this app's existing registered identity.
+    /// The response contains the voucher name, allowance and server-calculated benefit expiry.
+    /// Do not automatically retry this mutation: redemption may succeed even if its response is lost.
+    /// - Throws: `TowerError` for missing identity or HTTP errors, or a transport/decoding error.
+    class func redeemVoucher(
+        code: String,
+        userId: String = Settings.userIdPreference,
+        session: URLSession = APITransport.session
+    ) async throws -> RedeemVoucherResponse {
+        guard UUID(uuidString: userId) != nil else { throw TowerError.missingCredentials }
+        return try await request(
+            "POST",
+            "/redeemVoucher",
+            ["userId": userId, "code": code],
+            as: RedeemVoucherResponse.self,
+            session: session
+        )
+    }
+
     /// Make a request for an assistance session.
     /// 
     /// This will retrieve an access token for Azure Communication Services from the backend and add the user to the
@@ -131,7 +150,8 @@ class TowerApi {
         _ method: String,
         _ path: String,
         _ body: Codable? = nil,
-        as type: T.Type = [String: String].self
+        as type: T.Type = [String: String].self,
+        session: URLSession = APITransport.session
     ) async throws -> T where T: Decodable {
         let url = URL(string: APITransport.towerEndpoint + path)
         guard let url else { throw TowerError.invalidEndpoint }
@@ -144,7 +164,7 @@ class TowerApi {
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         }
 
-        let (data, response) = try await APITransport.session.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw TowerError.invalidEndpoint
         }

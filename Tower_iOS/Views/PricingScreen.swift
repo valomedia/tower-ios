@@ -40,7 +40,7 @@ struct PricingScreen: View {
                     .foregroundStyle(.secondary)
             }
         } footer: {
-            EmptyView()
+            VoucherRedemptionView()
         }
     }
 

@@ -43,7 +43,7 @@ enum APITransport {
     /// The configured Tower endpoint, replaced in memory during UI tests.
     static var towerEndpoint: String {
         #if DEBUG
-        if UITestBackend.isEnabled { return "https://tower-ui-tests.invalid" }
+        if UITestBackend.isEnabled { return "https://tower-ui-tests.example.com" }
         #endif
         return Settings.endpointPreference
     }
@@ -111,7 +111,7 @@ enum UITestBackend {
             requests.record("contact")
             return (200, [:])
         }
-        guard url.scheme == "https", url.host == "tower-ui-tests.invalid", url.query == nil else {
+        guard url.scheme == "https", url.host == "tower-ui-tests.example.com", url.query == nil else {
             fatalError("Unexpected UI-test URL: \(url)")
         }
         switch (request.httpMethod, url.path) {

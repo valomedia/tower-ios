@@ -28,7 +28,7 @@ final class VoucherApiTests: XCTestCase {
     override func setUp() {
         super.setUp()
         previousEndpoint = Settings.endpointPreference
-        Settings.endpointPreference = "https://example.invalid"
+        Settings.endpointPreference = "https://tower-api-tests.example.com"
     }
 
     override func tearDown() {
@@ -42,7 +42,7 @@ final class VoucherApiTests: XCTestCase {
         defer { session.invalidateAndCancel() }
         let expectedUserId = userId
         VoucherURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://example.invalid/redeemVoucher")
+            XCTAssertEqual(request.url?.absoluteString, "https://tower-api-tests.example.com/redeemVoucher")
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json; charset=utf-8")
             let payload = try JSONDecoder().decode([String: String].self, from: Self.body(of: request))

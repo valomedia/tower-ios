@@ -53,7 +53,7 @@ final class VoucherApiTests: XCTestCase {
             return (200, data)
         }
 
-        let receipt = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: userId, session: session)
+        let receipt = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: userId)
 
         XCTAssertEqual(receipt.name, "Winterpaket")
         XCTAssertEqual(receipt.minutes, 60)
@@ -70,7 +70,7 @@ final class VoucherApiTests: XCTestCase {
 
         for identity in ["", "not-a-uuid"] {
             do {
-                _ = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: identity, session: session)
+                _ = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: identity)
                 XCTFail("Expected missing identity error")
             }
             catch TowerError.missingCredentials { }
@@ -89,7 +89,7 @@ final class VoucherApiTests: XCTestCase {
                 return (statusCode, Data())
             }
             do {
-                _ = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: userId, session: session)
+                _ = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: userId)
                 XCTFail("Expected HTTP error")
             }
             catch {
@@ -97,6 +97,10 @@ final class VoucherApiTests: XCTestCase {
             }
             XCTAssertEqual(requests, 1)
         }
+    }
+
+    private func makeClient(session: URLSession) -> TowerApi {
+        TowerApi(transport: APITransport(session: session, towerEndpoint: { Settings.endpointPreference }))
     }
 
     private func makeSession() -> URLSession {

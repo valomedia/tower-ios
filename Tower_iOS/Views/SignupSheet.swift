@@ -28,6 +28,7 @@ struct SignupSheet: View {
     // MARK: - Properties
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         NavigationView {
@@ -101,7 +102,7 @@ struct SignupSheet: View {
         Settings.emailPreference = email
         dismiss()
         Task {
-            await NewsletterApi.signup(
+            await dependencies.newsletterApi.signup(
                 firstName: firstName,
                 lastName: lastName,
                 email: email,

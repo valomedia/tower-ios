@@ -54,6 +54,42 @@ CI publishes the same result bundle and test log in the `ui-test-diagnostics` ar
 for seven days,
 including when tests fail.
 
+### Dependency architecture
+
+`AppComposition` is the composition root:
+it selects services once at startup,
+then owns the `SubscriptionStore` with SwiftUI's `@StateObject`.
+`AppDependencies` supplies immutable clients and narrow operations through a custom
+[`Environment`](https://developer.apple.com/documentation/swiftui/environment) value.
+Views read `@Environment(\.appDependencies)`;
+controllers and view models receive their dependencies through initializers.
+This uses SwiftUI's built-in dependency injection rather than a DI framework or mutable global transport.
+
+`TowerApi` and `NewsletterApi` share an injected `APITransport`.
+The live endpoint is resolved on every request so changes in Settings remain effective.
+The permission check and `SubscriptionEntitlements` provide separate seams
+for onboarding and StoreKit ownership;
+they are not responsibilities of the HTTP mock.
+
+All fixtures, launch flags, preference seeding, HTTP interception,
+and the observable screenshot-test request modifier live in
+`Tower_iOS/DebugSupport/UITestBackend.swift`, compiled only in Debug.
+Only `AppComposition` selects that support;
+application screens and controllers have no test-mode branches.
+Preferences are reset before constructing any preference-backed state.
+The fixture clients use `tower-ui-tests.example.com` for both Tower and contact routes,
+and their session intercepts **every** host,
+including signed upload URLs, without network fallback.
+The same injected Tower client also handles voucher redemption;
+unsupported fixture routes fail rather than using a live client.
+
+When adding a request, use the client from `AppDependencies` and its injected session.
+When adding a scenario, extend `DebugSupport` instead of adding launch-flag checks to a screen.
+Keep ordinary accessibility identifiers on the production views;
+the request-count accessibility value is an injected Debug-only modifier.
+CI builds both Debug and Release to check this boundary,
+and unit tests cover transport routing and entitlement injection.
+
 ## Installing
 
 In order for the app to function, it needs credentials.

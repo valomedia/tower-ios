@@ -31,6 +31,8 @@ struct PricingScreen: View {
 
     // MARK: - Properties
 
+    @Environment(\.appDependencies) private var dependencies
+
     var body: some View {
         PricingView {
             VStack(alignment: .leading, spacing: Layout.headerSpacing) {
@@ -40,7 +42,7 @@ struct PricingScreen: View {
                     .foregroundStyle(.secondary)
             }
         } footer: {
-            VoucherRedemptionView()
+            VoucherRedemptionView(towerApi: dependencies.towerApi)
         }
     }
 

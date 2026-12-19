@@ -29,8 +29,10 @@ struct CallSheet: View {
 
     let onCallEnd: () -> Void
 
-    init(onCallEnd: @escaping () -> Void = {}) {
+    /// Creates call state using the same Tower client as the rest of the app.
+    init(towerApi: TowerApi, onCallEnd: @escaping () -> Void = {}) {
         self.onCallEnd = onCallEnd
+        _controller = StateObject(wrappedValue: CallController(towerApi: towerApi))
     }
 
     var body: some View {
@@ -91,7 +93,7 @@ struct CallSheet: View {
         }
     }
 
-    @StateObject private var controller = CallController()
+    @StateObject private var controller: CallController
 
     @Environment(\.dismiss)
     private var dismiss
@@ -123,7 +125,7 @@ class CallSheet_Previews: PreviewProvider {
 
     static var previews: some View {
         NavigationView {
-            CallSheet()
+            CallSheet(towerApi: TowerApi())
                     .environmentObject(env)
         }
     }

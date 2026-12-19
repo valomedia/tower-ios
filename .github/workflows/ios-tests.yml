@@ -50,13 +50,17 @@ jobs:
       - name: Install dependencies
         run: pod install
 
-      - name: Build app
+      - name: Build Debug and Release app
         run: |
-          xcodebuild build \
-            -workspace Tower_iOS.xcworkspace \
-            -scheme Tower_iOS \
-            -sdk iphonesimulator \
-            CODE_SIGNING_ALLOWED=NO
+          set -euo pipefail
+          for configuration in Debug Release; do
+            xcodebuild build \
+              -workspace Tower_iOS.xcworkspace \
+              -scheme Tower_iOS \
+              -configuration "$configuration" \
+              -sdk iphonesimulator \
+              CODE_SIGNING_ALLOWED=NO
+          done
 
   unit-tests:
     name: Unit tests

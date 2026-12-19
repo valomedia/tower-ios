@@ -62,6 +62,7 @@ final class SubscriptionStore: ObservableObject {
         }
     }
 
+    private let entitlements: SubscriptionEntitlements
     private let purchaseProduct: @MainActor (Product) async throws -> Product.PurchaseResult
     private var transactionTask: Task<Void, Never>?
     private var refreshGeneration = 0
@@ -70,19 +71,14 @@ final class SubscriptionStore: ObservableObject {
 
     init(
         status: SubscriptionStatus = SubscriptionStatus(),
+        entitlements: SubscriptionEntitlements = .live,
         purchaseProduct: @escaping @MainActor (Product) async throws -> Product.PurchaseResult = { try await $0.purchase() }
     ) {
         self.status = status
+        self.entitlements = entitlements
         self.purchaseProduct = purchaseProduct
-        #if DEBUG
-        // These UI scenarios exercise HTTP and local state, not App Store purchases.
-        if UITestBackend.isEnabled { return }
-        #endif
-        transactionTask = Task { [weak self] in
-            for await result in StoreKit.Transaction.updates {
-                guard !Task.isCancelled else { return }
-                await self?.process(result)
-            }
+        transactionTask = entitlements.observe { [weak self] result in
+            await self?.process(result)
         }
     }
 
@@ -131,34 +127,14 @@ final class SubscriptionStore: ObservableObject {
     /// Price-loading failures do not affect ownership or trial presentation.
     func refresh() async {
         now = Date()
-        #if DEBUG
-        if UITestBackend.isEnabled {
-            activeTier = nil
-            hasLoadedEntitlements = true
-            return
-        }
-        #endif
         refreshGeneration += 1
         let generation = refreshGeneration
-        var tiers: [PricingTier] = []
-        var verificationFailed = false
-        for await result in StoreKit.Transaction.currentEntitlements {
-            switch result {
-                case .verified(let transaction):
-                    if transaction.productType == .autoRenewable,
-                       transaction.revocationDate == nil, !transaction.isUpgraded,
-                       let tier = PricingTier.allCases.first(where: { $0.productID == transaction.productID }) {
-                        tiers.append(tier)
-                    }
-                case .unverified:
-                    verificationFailed = true
-            }
-        }
+        let snapshot = await entitlements.load()
         // Only the newest snapshot may replace ownership after overlapping refreshes.
         guard generation == refreshGeneration, !Task.isCancelled else { return }
-        activeTier = tiers.max { $0.includedMinutes < $1.includedMinutes }
-        hasLoadedEntitlements = !verificationFailed
-        if verificationFailed {
+        activeTier = snapshot.activeTier
+        hasLoadedEntitlements = snapshot.hasLoadedEntitlements
+        if !snapshot.hasLoadedEntitlements {
             billingMessage = "Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her."
         }
     }

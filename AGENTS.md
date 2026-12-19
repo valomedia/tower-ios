@@ -15,9 +15,16 @@
   Preferences reset by default; use a dedicated simulator.
   The Debug-only fixtures run inside the app process,
   bypassing permission prompts and StoreKit entitlements.
-- Route application-owned HTTP requests through `APITransport.session`
-  so UI-test requests cannot escape to live services.
-  Unexpected requests fail immediately.
+- Get API clients from `@Environment(\.appDependencies)` in views
+  and pass them explicitly to controllers and view models.
+  Use each client's injected `APITransport.session`, never a new live client or `URLSession.shared`.
+  This includes voucher requests and signed photo uploads.
+- Keep fixture code and launch-flag handling in `Tower_iOS/DebugSupport/`.
+  Only `AppComposition` selects Debug support;
+  do not add test-mode checks to production screens or controllers.
+  Unexpected fixture requests fail immediately.
+- Register new Swift files in the Xcode project explicitly.
+  The project does not use synchronized source folders.
 
 ## Structure
 

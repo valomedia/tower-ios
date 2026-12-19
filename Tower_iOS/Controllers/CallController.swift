@@ -90,6 +90,7 @@ class CallController: NSObject, ObservableObject {
     fileprivate var dataChannelSender: DataChannelSender? = nil
     fileprivate var rawOutgoingVideoStream: VirtualOutgoingVideoStream?
 
+    fileprivate let towerApi: TowerApi
     private let audioSession = AVAudioSession.sharedInstance()
     private let callTonePlayer = AVPlayer()
 
@@ -105,7 +106,9 @@ class CallController: NSObject, ObservableObject {
     
     // MARK: - Life cycle methods
 
-    override init() {
+    /// Uses the app-selected client for assistance requests and photo uploads.
+    init(towerApi: TowerApi) {
+        self.towerApi = towerApi
         super.init()
         // Add the observer for audio interruptions
         NotificationCenter.default.addObserver(
@@ -216,7 +219,7 @@ class CallController: NSObject, ObservableObject {
             } catch {
                 if sessionState == .waiting {
                     // Tell the backend we're gone. It's ok if this fails, the backend will notice on its own eventually.
-                    Task { try? await TowerApi.cancelAssistance() }
+                    Task { try? await towerApi.cancelAssistance() }
                 }
 
                 disposeSession()
@@ -441,7 +444,7 @@ class CallController: NSObject, ObservableObject {
     }
 
     private func createSession() async throws -> CommunicationTokenCredential {
-        let requestAssistanceResponse = try await TowerApi.requestAssistance()
+        let requestAssistanceResponse = try await towerApi.requestAssistance()
         _ = requestAssistanceResponse.keepaliveInterval.map { keepaliveInterval in
             Task { await sendKeepalives(keepaliveInterval) }
         }
@@ -453,7 +456,7 @@ class CallController: NSObject, ObservableObject {
         repeat {
             do { try await Task.sleep(for: .seconds(keepaliveInterval)) } catch { return }
             do {
-                queuePosition = (try await TowerApi.awaitAssistance()).position
+                queuePosition = (try await towerApi.awaitAssistance()).position
             } catch {
                 // Got an error updating the request. This might be because the assistant has already the request
                 // and is in the process of picking up though, so give it a little time.
@@ -868,7 +871,7 @@ class DataHandler: NSObject, DataChannelCallFeatureDelegate, DataChannelReceiver
                 let photo = try await callController.cameraController.takePhoto()
                 print("Captured photo with a filesize of \(photo.imageData.count / 1024) kB")
                 // 2. Upload via TowerApi
-                try await TowerApi.uploadPhotoData(photo.imageData, to: uploadUrl)
+                try await callController.towerApi.uploadPhotoData(photo.imageData, to: uploadUrl)
                 // 3. Notify assistant
                 callController.sendMessage(DataMessage.capturePhotoResponse(key: key))
             } catch {

@@ -28,7 +28,7 @@ final class VoucherApiTests: XCTestCase {
     override func setUp() {
         super.setUp()
         previousEndpoint = Settings.endpointPreference
-        Settings.endpointPreference = "https://example.invalid"
+        Settings.endpointPreference = "https://tower-api-tests.example.com"
     }
 
     override func tearDown() {
@@ -42,7 +42,7 @@ final class VoucherApiTests: XCTestCase {
         defer { session.invalidateAndCancel() }
         let expectedUserId = userId
         VoucherURLProtocol.handler = { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://example.invalid/redeemVoucher")
+            XCTAssertEqual(request.url?.absoluteString, "https://tower-api-tests.example.com/redeemVoucher")
             XCTAssertEqual(request.httpMethod, "POST")
             XCTAssertEqual(request.value(forHTTPHeaderField: "Content-Type"), "application/json; charset=utf-8")
             let payload = try JSONDecoder().decode([String: String].self, from: Self.body(of: request))
@@ -53,7 +53,7 @@ final class VoucherApiTests: XCTestCase {
             return (200, data)
         }
 
-        let receipt = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: userId, session: session)
+        let receipt = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: userId)
 
         XCTAssertEqual(receipt.name, "Winterpaket")
         XCTAssertEqual(receipt.minutes, 60)
@@ -70,7 +70,7 @@ final class VoucherApiTests: XCTestCase {
 
         for identity in ["", "not-a-uuid"] {
             do {
-                _ = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: identity, session: session)
+                _ = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: identity)
                 XCTFail("Expected missing identity error")
             }
             catch TowerError.missingCredentials { }
@@ -89,7 +89,7 @@ final class VoucherApiTests: XCTestCase {
                 return (statusCode, Data())
             }
             do {
-                _ = try await TowerApi.redeemVoucher(code: "ABCD-2345", userId: userId, session: session)
+                _ = try await makeClient(session: session).redeemVoucher(code: "ABCD-2345", userId: userId)
                 XCTFail("Expected HTTP error")
             }
             catch {
@@ -97,6 +97,10 @@ final class VoucherApiTests: XCTestCase {
             }
             XCTAssertEqual(requests, 1)
         }
+    }
+
+    private func makeClient(session: URLSession) -> TowerApi {
+        TowerApi(transport: APITransport(session: session, towerEndpoint: { Settings.endpointPreference }))
     }
 
     private func makeSession() -> URLSession {

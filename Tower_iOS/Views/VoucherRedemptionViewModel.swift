@@ -65,9 +65,7 @@ final class VoucherRedemptionViewModel: ObservableObject {
 
     /// Creates a form model with an injectable backend operation.
     init(
-        redeemVoucher: @escaping @MainActor (String) async throws -> RedeemVoucherResponse = {
-            try await TowerApi.redeemVoucher(code: $0)
-        }
+        redeemVoucher: @escaping @MainActor (String) async throws -> RedeemVoucherResponse
     ) {
         self.redeemVoucher = redeemVoucher
     }

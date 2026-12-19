@@ -20,15 +20,17 @@ import Foundation
 
 // MARK: TowerApi
 
-/// The implementation of the api for the backend.
-///
-/// This implements a function call for each endpoint the backend has.  Currently this is completely stateless, so it
-/// is just a collection of class methods, but this is intended to become a singleton in the future that views can
-/// depend on by declaring it as an @EnvironmentObject.
-///
-class TowerApi {
+/// Backend request encoding and response validation using an injected HTTP transport.
+struct TowerApi {
 
-    // MARK: - Class methods
+    private let transport: APITransport
+
+    /// Creates a client without starting requests or reading persisted settings.
+    init(transport: APITransport = .live) {
+        self.transport = transport
+    }
+
+    // MARK: - Methods
 
     /// Make a request to the index endpoint.
     ///
@@ -39,7 +41,7 @@ class TowerApi {
     ///
     /// - Throws:
     ///
-    class func index() async throws -> IndexResponse {
+    func index() async throws -> IndexResponse {
         try await request("GET", "/", as: IndexResponse.self)
     }
 
@@ -52,7 +54,7 @@ class TowerApi {
     /// - Returns: The RegisterUserResponse with the UUID.
     /// - Throws:
     ///
-    class func registerUser() async throws -> RegisterUserResponse {
+    func registerUser() async throws -> RegisterUserResponse {
         try await request(
             "POST",
             "/registerUser",
@@ -63,18 +65,16 @@ class TowerApi {
     /// The response contains the voucher name, allowance and server-calculated benefit expiry.
     /// Do not automatically retry this mutation: redemption may succeed even if its response is lost.
     /// - Throws: `TowerError` for missing identity or HTTP errors, or a transport/decoding error.
-    class func redeemVoucher(
+    func redeemVoucher(
         code: String,
-        userId: String = Settings.userIdPreference,
-        session: URLSession = .shared
+        userId: String = Settings.userIdPreference
     ) async throws -> RedeemVoucherResponse {
         guard UUID(uuidString: userId) != nil else { throw TowerError.missingCredentials }
         return try await request(
             "POST",
             "/redeemVoucher",
             ["userId": userId, "code": code],
-            as: RedeemVoucherResponse.self,
-            session: session
+            as: RedeemVoucherResponse.self
         )
     }
 
@@ -86,7 +86,7 @@ class TowerApi {
     /// - Returns: The RequestAssistanceResponse with the UserToken.
     /// - Throws:
     /// 
-    class func requestAssistance() async throws -> RequestAssistanceResponse {
+    func requestAssistance() async throws -> RequestAssistanceResponse {
         try await request(
             "POST",
             "/requestAssistance",
@@ -100,7 +100,7 @@ class TowerApi {
     /// 
     /// - Throws:
     /// 
-    class func awaitAssistance() async throws -> AwaitAssistanceResponse {
+    func awaitAssistance() async throws -> AwaitAssistanceResponse {
         try await request(
             "POST",
             "/awaitAssistance",
@@ -115,7 +115,7 @@ class TowerApi {
     ///   - uploadUrl: Pre-signed URL to PUT data to.
     /// - Throws: `URLError` on network failure or `TowerError` on invalid endpoint or non-2xx response.
     ///
-    class func uploadPhotoData(
+    func uploadPhotoData(
         _ data: Data,
         to uploadUrl: URL
     ) async throws {
@@ -124,7 +124,7 @@ class TowerApi {
         request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
 
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await transport.session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw TowerError.invalidEndpoint
         }
@@ -138,7 +138,7 @@ class TowerApi {
     /// 
     /// - Throws:
     /// 
-    class func cancelAssistance() async throws -> Void {
+    func cancelAssistance() async throws -> Void {
         try await request(
             "POST",
             "/cancelAssistance",
@@ -146,14 +146,13 @@ class TowerApi {
     }
 
     @discardableResult
-    private class func request<T>(
+    private func request<T>(
         _ method: String,
         _ path: String,
         _ body: Codable? = nil,
-        as type: T.Type = [String: String].self,
-        session: URLSession = .shared
+        as type: T.Type = [String: String].self
     ) async throws -> T where T: Decodable {
-        let url = URL(string: Settings.endpointPreference + path)
+        let url = URL(string: transport.towerEndpoint() + path)
         guard let url else { throw TowerError.invalidEndpoint }
 
         var request = URLRequest(url: url)
@@ -164,7 +163,7 @@ class TowerApi {
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         }
 
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await transport.session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw TowerError.invalidEndpoint
         }
@@ -174,7 +173,7 @@ class TowerApi {
 
     /// Throws a specific TowerError based on HTTP status code.
     ///
-    private class func validateResponse(_ response: HTTPURLResponse) throws {
+    private func validateResponse(_ response: HTTPURLResponse) throws {
         switch response.statusCode {
         case 200..<300:return
         case 400:throw TowerError.badRequest

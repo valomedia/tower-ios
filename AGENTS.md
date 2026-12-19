@@ -9,6 +9,22 @@
 
 - `scripts/test` - run unit tests on an iPhone simulator;
   set `SIMULATOR_ID` to choose the simulator.
+- `TEST_TARGET=Tower_iOSUITests scripts/test -resultBundlePath /tmp/TowerUITests.xcresult` -
+  run mocked-backend UI tests and retain reviewer screenshots.
+- Configure UI-test launches with `XCUIApplication.useMockBackend`.
+  Preferences reset by default; use a dedicated simulator.
+  The Debug-only fixtures run inside the app process,
+  bypassing permission prompts and StoreKit entitlements.
+- Get API clients from `@Environment(\.appDependencies)` in views
+  and pass them explicitly to controllers and view models.
+  Use each client's injected `APITransport.session`, never a new live client or `URLSession.shared`.
+  This includes voucher requests and signed photo uploads.
+- Keep fixture code and launch-flag handling in `Tower_iOS/DebugSupport/`.
+  Only `AppComposition` selects Debug support;
+  do not add test-mode checks to production screens or controllers.
+  Unexpected fixture requests fail immediately.
+- Register new Swift files in the Xcode project explicitly.
+  The project does not use synchronized source folders.
 
 ## Structure
 

@@ -17,8 +17,9 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 #
-# Run the unit tests on an iPhone simulator.
+# Run unit tests (default) or mocked-backend UI tests on an iPhone simulator.
 #
+# Set TEST_TARGET=Tower_iOSUITests to run UI tests.
 # Set SIMULATOR_ID to use a simulator other than the default device.
 # Arguments are passed to the xcodebuild invocation that runs the full suite.
 #
@@ -28,6 +29,11 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 readonly simulator_name="iPhone 18 Pro Max"
+readonly test_target="${TEST_TARGET:-Tower_iOSTests}"
+case "${test_target}" in
+  Tower_iOSTests|Tower_iOSUITests) ;;
+  *) echo "TEST_TARGET must be Tower_iOSTests or Tower_iOSUITests." >&2; exit 1 ;;
+esac
 
 # Find the default device on the newest installed iOS runtime.
 find_simulator() {
@@ -59,6 +65,8 @@ echo "Using simulator: ${simulator_id}"
 readonly xcodebuild_arguments=(
   -workspace Tower_iOS.xcworkspace
   -scheme Tower_iOS
+  -configuration Debug
+  -parallel-testing-enabled NO
   -destination "platform=iOS Simulator,id=${simulator_id}"
   -test-timeouts-enabled YES
   -default-test-execution-time-allowance 120
@@ -72,11 +80,13 @@ xcodebuild build-for-testing "${xcodebuild_arguments[@]}"
 # Boot once here; xcodebuild otherwise boots and shuts down the simulator for every invocation.
 xcrun simctl bootstatus "${simulator_id}" -b
 
-# On a fresh simulator, SKTestSession opens the process's StoreKit connection before it has
-# saved its configuration, which sends that process's purchases to the App Store sandbox.
-# Run one test that only creates a session first, so the full run starts with it in place.
-xcodebuild test-without-building "${xcodebuild_arguments[@]}" \
-  -only-testing:Tower_iOSTests/SubscriptionStoreTests/testThrownCancellationDoesNotGrantEntitlementOrShowError \
-  || echo "StoreKit priming run failed; continuing with the full run." >&2
+if [[ "${test_target}" == Tower_iOSTests ]]; then
+  # On a fresh simulator, SKTestSession opens the process's StoreKit connection before it has
+  # saved its configuration, which sends that process's purchases to the App Store sandbox.
+  # Prime it before unit tests; backend UI tests do not use StoreKit.
+  xcodebuild test-without-building "${xcodebuild_arguments[@]}" \
+    -only-testing:Tower_iOSTests/SubscriptionStoreTests/testThrownCancellationDoesNotGrantEntitlementOrShowError \
+    || echo "StoreKit priming run failed; continuing with the full run." >&2
+fi
 
-exec xcodebuild test-without-building "${xcodebuild_arguments[@]}" -only-testing:Tower_iOSTests "$@"
+exec xcodebuild test-without-building "${xcodebuild_arguments[@]}" "-only-testing:${test_target}" "$@"

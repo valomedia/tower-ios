@@ -21,8 +21,15 @@ import SwiftUI
 /// Voucher entry and the latest redemption receipt at the bottom of the subscription screen.
 struct VoucherRedemptionView: View {
 
-    @StateObject private var model = VoucherRedemptionViewModel()
+    @StateObject private var model: VoucherRedemptionViewModel
     @FocusState private var isCodeFocused: Bool
+
+    /// Binds redemption to the app-selected backend while keeping form state local.
+    init(towerApi: TowerApi) {
+        _model = StateObject(wrappedValue: VoucherRedemptionViewModel {
+            try await towerApi.redeemVoucher(code: $0)
+        })
+    }
 
     /// An accessible form with inline progress, confirmation and failure feedback.
     var body: some View {

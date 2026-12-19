@@ -50,13 +50,17 @@ jobs:
       - name: Install dependencies
         run: pod install
 
-      - name: Build app
+      - name: Build Debug and Release app
         run: |
-          xcodebuild build \
-            -workspace Tower_iOS.xcworkspace \
-            -scheme Tower_iOS \
-            -sdk iphonesimulator \
-            CODE_SIGNING_ALLOWED=NO
+          set -euo pipefail
+          for configuration in Debug Release; do
+            xcodebuild build \
+              -workspace Tower_iOS.xcworkspace \
+              -scheme Tower_iOS \
+              -configuration "$configuration" \
+              -sdk iphonesimulator \
+              CODE_SIGNING_ALLOWED=NO
+          done
 
   unit-tests:
     name: Unit tests
@@ -93,4 +97,43 @@ jobs:
           path: |
             ${{ runner.temp }}/TowerUnitTests.xcresult
             ${{ runner.temp }}/TowerUnitTests.log
+          retention-days: 7
+
+  ui-tests:
+    name: UI tests (mocked backend)
+    runs-on: xcode-27
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install CocoaPods
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            sudo gem install cocoapods --no-document
+          fi
+
+      - name: Install dependencies
+        run: pod install
+
+      - name: Run mocked-backend UI tests
+        timeout-minutes: 30
+        env:
+          TEST_TARGET: Tower_iOSUITests
+        run: |
+          set -euo pipefail
+          scripts/test -resultBundlePath "$RUNNER_TEMP/TowerUITests.xcresult" 2>&1 | tee "$RUNNER_TEMP/TowerUITests.log"
+
+      - name: Upload UI-test screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-test-diagnostics
+          path: |
+            ${{ runner.temp }}/TowerUITests.xcresult
+            ${{ runner.temp }}/TowerUITests.log
           retention-days: 7

@@ -28,6 +28,7 @@ struct SignupSheet: View {
     // MARK: - Properties
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         NavigationView {
@@ -39,18 +40,21 @@ struct SignupSheet: View {
                         TextField(text: $firstName, prompt: Text("Erforderlich")) {
                             Text("Vorname")
                         }
+                        .accessibilityIdentifier("signup.firstName")
                     }
                     HStack {
                         Text("Nachname")
                         TextField(text: $lastName, prompt: Text("Optional")) {
                             Text("Nachname")
                         }
+                        .accessibilityIdentifier("signup.lastName")
                     }
                     HStack {
                         Text("e-Mail")
                         TextField(text: $email, prompt: Text("Erforderlich")) {
                             Text("E-Mail-Adresse")
                         }
+                            .accessibilityIdentifier("signup.email")
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .disableAutocorrection(true)
@@ -98,7 +102,7 @@ struct SignupSheet: View {
         Settings.emailPreference = email
         dismiss()
         Task {
-            await NewsletterApi.signup(
+            await dependencies.newsletterApi.signup(
                 firstName: firstName,
                 lastName: lastName,
                 email: email,

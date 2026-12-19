@@ -22,22 +22,37 @@ import Foundation
 
 /// Implementation of the API for signing up to the newsletter.
 ///
-class NewsletterApi {
+struct NewsletterApi {
 
-    // MARK: - Static properties
+    private let transport: APITransport
+    private let endpoint: String
+    private let contactEndpoint: String
 
-    static let endpoint 
+    /// Creates a form client with independently configurable subscription and contact endpoints.
+    init(
+        transport: APITransport = .live,
+        endpoint: String = NewsletterApi.liveEndpoint,
+        contactEndpoint: String = NewsletterApi.liveContactEndpoint
+    ) {
+        self.transport = transport
+        self.endpoint = endpoint
+        self.contactEndpoint = contactEndpoint
+    }
+
+    // MARK: - Production endpoints
+
+    private static let liveEndpoint
         = "https://102627ed.sibforms.com/serve/MUIFABS_EeTDewI6CHBRf1w5NnZKEguZJpIu0oXeZ21dMbNT2IywvP-okYcDh6EPoX2Y-klH"
         + "0RSNPg1969fylxfBU8021ArZb0VaRYZePUj59qqieaZ8HYKILYOQ9HDah27RLpMDylzxLWUWc4u_WWqWfvfgaujW4Kg7lOgzW48Borm-kgMd"
         + "JBoxq55jP7pJ3X_uJA6mra0LUiEG"
     
     /// The “store contact only” (do-not-subscribe) endpoint
-    static let contactEndpoint
+    private static let liveContactEndpoint
         = "https://102627ed.sibforms.com/serve/MUIFAFgJpc2hiHD82N7TqhbhDNgFe6PbBvnGQCwOu5RLno"
         + "kggQHOuLNYDzrfsvfG4Ag9QC5LOyIqV92r2k99S68Rfmf_1idVtlX11J28hPJqrT48Eea_DD5stwFzUOxsqgg"
         + "MdY6azuLvRv5MuMsVFniCohvsLD6qNfVl2oBBB_WLw2qi_2g2ggGsbguEMWcsu94spdM5pH3ldc5v"
     
-    // MARK: - Static methods
+    // MARK: - Methods
 
     /// Subscribe or just store contact, based on `wantsNewsletter`.
     ///
@@ -50,7 +65,7 @@ class NewsletterApi {
     ///   - email: The e-mail address.
     ///   - wantsNewsletter: `true` to subscribe; `false` to just store.
     ///
-    static func signup(
+    func signup(
         firstName: String,
         lastName: String,
         email: String,
@@ -74,7 +89,7 @@ class NewsletterApi {
         request.httpMethod = "POST"
         request.httpBody = Data(body.utf8)
 
-        _ = try? await URLSession.shared.data(for: request)
+        _ = try? await transport.session.data(for: request)
     }
 
 }

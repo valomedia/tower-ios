@@ -56,6 +56,8 @@ final class Tower_iOSUITests: XCTestCase {
 
     /// Registers an anonymous user, submits signup, and checks saved details after relaunch.
     func testSignupPersistsProfile() {
+        // Signup and a second app launch take longer than the default allowance on CI simulators.
+        executionTimeAllowance = 240
         launch("signup")
         let signupTitle = app.navigationBars["Angaben zu dir"]
         XCTAssertTrue(signupTitle.waitForExistence(timeout: 10))

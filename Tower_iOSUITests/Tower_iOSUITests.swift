@@ -41,7 +41,10 @@ final class Tower_iOSUITests: XCTestCase {
     /// Retains the device screen on failure, even if the application crashed.
     override func tearDownWithError() throws {
         if (testRun?.totalFailureCount ?? 0) > 0 {
-            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            let attachment = XCTAttachment(
+                data: XCUIScreen.main.screenshot().pngRepresentation,
+                uniformTypeIdentifier: "public.png"
+            )
             attachment.name = "Failure - \(name)"
             attachment.lifetime = .keepAlways
             add(attachment)
@@ -58,7 +61,7 @@ final class Tower_iOSUITests: XCTestCase {
         XCTAssertTrue(signupTitle.waitForExistence(timeout: 10))
         let signup = app.buttons["Anmelden"]
         XCTAssertFalse(signup.isEnabled)
-        screenshot("01 - Signup requires a name and email")
+        screenshot("signup-01-required-fields")
 
         enter("Alex", in: app.textFields["signup.firstName"])
         XCTAssertFalse(signup.isEnabled)
@@ -67,15 +70,15 @@ final class Tower_iOSUITests: XCTestCase {
         XCTAssertTrue(signup.isEnabled)
         if !signup.isHittable { app.swipeUp() }
         waitUntilHittable(signup)
-        screenshot("02 - Completed signup")
+        screenshot("signup-02-completed-form")
         signup.tap()
 
         waitUntilGone(signupTitle)
         waitForHome()
         waitForRequests(["registerUser": 1, "contact": 1])
-        screenshot("03 - Registered home")
+        screenshot("signup-03-registered-home")
         assertProfile()
-        screenshot("04 - Saved signup details")
+        screenshot("signup-04-saved-profile")
 
         app.terminate()
         // Keep the real persisted preferences, but rebuild the mock transport in the new process.
@@ -85,7 +88,7 @@ final class Tower_iOSUITests: XCTestCase {
         waitForRequests(["index": 1, "registerUser": 0, "contact": 0])
         XCTAssertFalse(signupTitle.exists)
         assertProfile()
-        screenshot("05 - Profile survives relaunch")
+        screenshot("signup-05-profile-after-relaunch")
     }
 
     /// Displays the backend's opening-hours description and allows scheduled callers to continue.
@@ -97,14 +100,14 @@ final class Tower_iOSUITests: XCTestCase {
             "Spontan erreichst du uns Dienstag bis Donnerstag von 12 bis 16 Uhr."
         ].exists)
         XCTAssertTrue(app.buttons["Jetzt Termin vereinbaren"].exists)
-        screenshot("01 - Closed service and opening hours")
+        screenshot("closed-01-opening-hours")
 
         let continueButton = app.navigationBars.buttons["Weiter"]
         waitUntilHittable(continueButton)
         continueButton.tap()
         waitUntilGone(title)
         waitForHome()
-        screenshot("02 - Home after opening hours")
+        screenshot("closed-02-home")
     }
 
     /// Shows a server failure and retries the real login request when the error is dismissed.
@@ -115,7 +118,7 @@ final class Tower_iOSUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Serverfehler"].exists)
         XCTAssertTrue(app.buttons["Bericht kopieren"].exists)
         XCTAssertFalse(app.buttons["Jetzt anrufen"].isHittable)
-        screenshot("01 - Backend unavailable")
+        screenshot("retry-01-backend-unavailable")
 
         let close = app.navigationBars.buttons["Schließen"]
         waitUntilHittable(close)
@@ -123,7 +126,7 @@ final class Tower_iOSUITests: XCTestCase {
         waitUntilGone(title)
         waitForHome()
         waitForRequests(["index": 2])
-        screenshot("02 - Home after successful retry")
+        screenshot("retry-02-recovered-home")
     }
 
     /// Blocks registration and calling when the backend requires a newer app major version.
@@ -136,7 +139,7 @@ final class Tower_iOSUITests: XCTestCase {
         XCTAssertTrue(app.buttons["AppStore öffnen"].exists)
         XCTAssertFalse(app.buttons["Jetzt anrufen"].isHittable)
         XCTAssertFalse(app.navigationBars["Angaben zu dir"].exists)
-        screenshot("01 - Mandatory app update")
+        screenshot("update-01-mandatory-update")
     }
 
     /// Measures launch with the same isolated backend used by the functional tests.
@@ -201,7 +204,7 @@ final class Tower_iOSUITests: XCTestCase {
     }
 
     private func screenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        let attachment = XCTAttachment(data: app.screenshot().pngRepresentation, uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

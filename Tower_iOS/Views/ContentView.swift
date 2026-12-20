@@ -18,14 +18,18 @@
 
 import Foundation
 import SwiftUI
-import AVFoundation
 
 
 // MARK: ContentView
 
-struct ContentView: View {
+struct ContentView<CallButtonModifier: ViewModifier>: View {
 
     // MARK: - Properties
+
+    /// Decorations supplied by the composition root without coupling the screen to diagnostics.
+    let callButtonModifier: CallButtonModifier
+
+    @Environment(\.appDependencies) private var dependencies
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -50,6 +54,7 @@ struct ContentView: View {
                     .buttonStyle(.darkModeAwareProminent)
                     .disabled(!isConnected)
                     .accessibilityHidden(!isConnected)
+                    .modifier(callButtonModifier)
                     .padding()
                 Spacer()
             }
@@ -90,7 +95,7 @@ struct ContentView: View {
                 ErrorView(errorWrapper: errorWrapper)
             }
             .sheet(isPresented: $isPresentingCallSheet, onDismiss: presentTrialStartIfNeeded) {
-                CallSheet(onCallEnd: subscriptions.startTrialAfterCall)
+                CallSheet(towerApi: dependencies.towerApi, onCallEnd: subscriptions.startTrialAfterCall)
                     .interactiveDismissDisabled()
             }
             .sheet(isPresented: $isPresentingPricingSheet, onDismiss: acknowledgePricing) {
@@ -109,7 +114,8 @@ struct ContentView: View {
                 UpdatePrompt().interactiveDismissDisabled()
             }
             .onChange(of: phase) { phase in
-                if (phase == .active && env.errorWrapper == nil) { login() }
+                isSceneActive = phase == .active
+                if (isSceneActive && env.errorWrapper == nil) { login() }
             }
             .environmentObject(env)
     }
@@ -117,6 +123,9 @@ struct ContentView: View {
     @StateObject private var env = TowerEnvironment()
 
     @EnvironmentObject private var subscriptions: SubscriptionStore
+
+    // Async login work must read live state, not the environment snapshot captured by onChange.
+    @State private var isSceneActive = false
 
     @State private var isLoggingIn = false
 
@@ -154,7 +163,7 @@ struct ContentView: View {
     // MARK: - Methods
 
     private func presentTrialStartIfNeeded() {
-        guard phase == .active, env.errorWrapper == nil,
+        guard isSceneActive, env.errorWrapper == nil,
               subscriptions.pricingPrompt == .trialStarted else { return }
         presentedPricingPrompt = .trialStarted
         isPresentingPricingSheet = true
@@ -184,7 +193,7 @@ struct ContentView: View {
 
             do {
                 // First make sure we can talk to the server.
-                let indexResponse = try await TowerApi.index()
+                let indexResponse = try await dependencies.towerApi.index()
 
                 // We can talk to the server, check whether the user needs to update before making a call.
                 let apiMajorVersion = indexResponse.apiVersion.split(separator: ".").first.flatMap { Int($0) }
@@ -194,14 +203,12 @@ struct ContentView: View {
 
                 // If we don't have an anonymous account yet, create one, so it has time to propagate.
                 if UUID(uuidString: Settings.userIdPreference) == nil {
-                    Settings.userIdPreference = (try await TowerApi.registerUser()).userId.uuidString
+                    Settings.userIdPreference = (try await dependencies.towerApi.registerUser()).userId.uuidString
                 }
                 isConnected = true
 
                 // If we don't have permissions prompt the user for permissions (and welcome them if they are new).
-                isPresentingOnboardingSheet
-                    = AVAudioSession.sharedInstance().recordPermission != .granted
-                    || AVCaptureDevice.authorizationStatus(for: .video) != .authorized
+                isPresentingOnboardingSheet = dependencies.requiresOnboarding()
 
                 guard !isPresentingOnboardingSheet else { return }
 
@@ -219,7 +226,7 @@ struct ContentView: View {
 
                 // Offer pricing after the trial starts or expires, without restricting calls.
                 await subscriptions.refresh()
-                guard phase == .active, !isPresentingCallSheet, env.errorWrapper == nil else { return }
+                guard isSceneActive, !isPresentingCallSheet, env.errorWrapper == nil else { return }
                 if let prompt = subscriptions.pricingPrompt {
                     presentedPricingPrompt = prompt
                     shouldResumeLoginAfterPricing = true
@@ -260,7 +267,7 @@ class ContentView_Previews: PreviewProvider {
     // MARK: - Static properties
 
     static var previews: some View {
-        ContentView()
+        ContentView(callButtonModifier: EmptyModifier())
             .environmentObject(SubscriptionStore())
     }
 

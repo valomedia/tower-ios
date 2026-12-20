@@ -25,6 +25,89 @@ import XCTest
 final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
+    func testInjectedEmptyEntitlementsEnableTrialExpiredPrompt() async throws {
+        var loads = 0
+        var observations = 0
+        let store = try makeStore(entitlements: SubscriptionEntitlements(
+            load: {
+                loads += 1
+                return .init(activeTier: nil, hasLoadedEntitlements: true)
+            },
+            observe: { _ in
+                observations += 1
+                return nil
+            }
+        ))
+        XCTAssertEqual(observations, 1)
+        XCTAssertEqual(loads, 0)
+        XCTAssertFalse(store.hasLoadedEntitlements)
+        XCTAssertNil(store.pricingPrompt)
+
+        await store.refresh()
+
+        XCTAssertEqual(loads, 1)
+        XCTAssertNil(store.activeTier)
+        XCTAssertTrue(store.hasLoadedEntitlements)
+        XCTAssertNil(store.billingMessage)
+        XCTAssertEqual(store.pricingPrompt, .trialExpired)
+        XCTAssertTrue(store.products.isEmpty)
+    }
+
+    @MainActor
+    func testInjectedVerificationFailureDoesNotEnableTrialExpiredPrompt() async throws {
+        let store = try makeStore(entitlements: SubscriptionEntitlements(
+            load: { .init(activeTier: nil, hasLoadedEntitlements: false) },
+            observe: { _ in nil }
+        ))
+
+        await store.refresh()
+
+        XCTAssertNil(store.activeTier)
+        XCTAssertFalse(store.hasLoadedEntitlements)
+        XCTAssertNil(store.pricingPrompt)
+        XCTAssertEqual(
+            store.billingMessage,
+            "Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her."
+        )
+    }
+
+    @MainActor
+    func testOlderRefreshCannotReplaceNewerEntitlementSnapshot() async throws {
+        let started = expectation(description: "First entitlement load started")
+        var continuation: CheckedContinuation<SubscriptionEntitlements.Snapshot, Never>?
+        var loads = 0
+        let store = try makeStore(entitlements: SubscriptionEntitlements(
+            load: {
+                loads += 1
+                guard loads == 1 else {
+                    return .init(activeTier: .basic, hasLoadedEntitlements: true)
+                }
+                return await withCheckedContinuation {
+                    continuation = $0
+                    started.fulfill()
+                }
+            },
+            observe: { _ in nil }
+        ))
+        let first = Task { await store.refresh() }
+        await fulfillment(of: [started], timeout: 2)
+
+        await store.refresh()
+        XCTAssertEqual(loads, 2)
+        XCTAssertEqual(store.activeTier, .basic)
+        XCTAssertTrue(store.hasLoadedEntitlements)
+
+        // Complete the older failed load after the newer verified snapshot.
+        continuation?.resume(returning: .init(activeTier: nil, hasLoadedEntitlements: false))
+        await first.value
+
+        XCTAssertEqual(store.activeTier, .basic)
+        XCTAssertTrue(store.hasLoadedEntitlements)
+        XCTAssertNil(store.billingMessage)
+        XCTAssertNil(store.pricingPrompt)
+    }
+
+    @MainActor
     func testPurchasesAndUpgradesAllThreeTiers() async throws {
         let session = try makeSession()
         defer { session.clearTransactions() }
@@ -181,13 +264,18 @@ final class SubscriptionStoreTests: XCTestCase {
 
     @MainActor
     private func makeStore(
+        entitlements: SubscriptionEntitlements = .live,
         purchaseProduct: @escaping @MainActor (Product) async throws -> Product.PurchaseResult = { try await $0.purchase() }
     ) throws -> SubscriptionStore {
         let domainName = "SubscriptionStoreTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domainName))
         defaults.set(true, forKey: "subscription_trial_started")
         addTeardownBlock { defaults.removePersistentDomain(forName: domainName) }
-        return SubscriptionStore(status: SubscriptionStatus(defaults: defaults), purchaseProduct: purchaseProduct)
+        return SubscriptionStore(
+            status: SubscriptionStatus(defaults: defaults),
+            entitlements: entitlements,
+            purchaseProduct: purchaseProduct
+        )
     }
 
     @MainActor

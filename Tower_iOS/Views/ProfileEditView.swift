@@ -51,6 +51,7 @@ struct ProfileEditView: View {
                     TextField(text: $firstName, prompt: Text("Erforderlich")) {
                         Text("Vorname")
                     }
+                    .accessibilityIdentifier("profile.firstName")
                     .textContentType(.givenName)
                 }
                 HStack {
@@ -58,6 +59,7 @@ struct ProfileEditView: View {
                     TextField(text: $lastName, prompt: Text("Optional")) {
                         Text("Nachname")
                     }
+                    .accessibilityIdentifier("profile.lastName")
                     .textContentType(.familyName)
                 }
             }
@@ -99,6 +101,7 @@ struct ProfileEditView: View {
                     TextField(text: $email, prompt: Text("Erforderlich")) {
                         Text("E-Mail-Adresse")
                     }
+                    .accessibilityIdentifier("profile.email")
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .disableAutocorrection(true)

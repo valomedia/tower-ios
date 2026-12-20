@@ -29,10 +29,10 @@ struct Tower_iOSApp: App {
 
     // MARK: - Life cycle methods
 
-    /// Constructor.
-    ///
-    /// Configure the public settings metadata and audio session.
+    /// Composes app services before configuring settings metadata and audio.
     init() {
+        composition = AppComposition()
+
         Settings.namePreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as! String
         Settings.identifierPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleIdentifier") as! String
         Settings.versionPreference = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
@@ -52,12 +52,11 @@ struct Tower_iOSApp: App {
 
     // MARK: - Properties
 
-    @StateObject private var subscriptions = SubscriptionStore()
+    private let composition: AppComposition
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environmentObject(subscriptions)
+            composition
         }
     }
 

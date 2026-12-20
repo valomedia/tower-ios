@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E21700042E00000100000001 /* AppDependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700032E00000100000001 /* AppDependencies.swift */; };
+		E21700062E00000100000001 /* AppComposition.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700052E00000100000001 /* AppComposition.swift */; };
+		E21700082E00000100000001 /* UITestBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700072E00000100000001 /* UITestBackend.swift */; };
+		E21700102E00000100000001 /* SubscriptionEntitlements.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700092E00000100000001 /* SubscriptionEntitlements.swift */; };
+		E21700122E00000100000001 /* APITransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700112E00000100000001 /* APITransportTests.swift */; };
+		E21700022E00000100000001 /* APITransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E21700012E00000100000001 /* APITransport.swift */; };
 		1420B18B2DC3BE3C00FA491B /* ContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1420B18A2DC3BE3400FA491B /* ContactView.swift */; };
 		14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 14574E082DD610C9000BB638 /* camera-switch-tone.mp3 */; };
 		14574E0B2DD61218000BB638 /* AVPlayerItem+cameraSwitchTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14574E0A2DD611F2000BB638 /* AVPlayerItem+cameraSwitchTone.swift */; };
@@ -160,6 +166,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E21700032E00000100000001 /* AppDependencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDependencies.swift; sourceTree = "<group>"; };
+		E21700052E00000100000001 /* AppComposition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppComposition.swift; sourceTree = "<group>"; };
+		E21700072E00000100000001 /* UITestBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestBackend.swift; sourceTree = "<group>"; };
+		E21700092E00000100000001 /* SubscriptionEntitlements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionEntitlements.swift; sourceTree = "<group>"; };
+		E21700112E00000100000001 /* APITransportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APITransportTests.swift; sourceTree = "<group>"; };
+		E21700012E00000100000001 /* APITransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APITransport.swift; sourceTree = "<group>"; };
 		1270353A5A25954DBD14923E /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		12951A18D2A6A277AC687368 /* Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; path = "Target Support Files/Pods-Tower_iOS-Tower_iOSUITests/Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1420B18A2DC3BE3400FA491B /* ContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactView.swift; sourceTree = "<group>"; };
@@ -328,6 +340,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		E21700132E00000100000001 /* DebugSupport */ = {
+			isa = PBXGroup;
+			children = (
+				E21700072E00000100000001 /* UITestBackend.swift */,
+			);
+			path = DebugSupport;
+			sourceTree = "<group>";
+		};
 		CB8C39A7ABAE64A61DFBB9CB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
@@ -365,6 +385,8 @@
 				E9E9787B1722DC8C49605991 /* CallController.swift */,
 				E1638CB72C48FC5A003A8A1B /* CameraController.swift */,
 				E13F5A6F2D53E3180067CDFD /* NewsletterApi.swift */,
+				E21700012E00000100000001 /* APITransport.swift */,
+				E21700092E00000100000001 /* SubscriptionEntitlements.swift */,
 				E9E97F1B5AB45A46393533FC /* PreviewProvider+env.swift */,
 				E9E97EBFD1B3060D27E32B34 /* TowerApi.swift */,
 				E9E9700F363770A1847466DE /* TowerEnvironment.swift */,
@@ -383,6 +405,7 @@
 				A10000000000000000000009 /* UserTests.swift */,
 				E16300032E00000100000001 /* SubscriptionStatusTests.swift */,
 				E16300052E00000100000001 /* SubscriptionStoreTests.swift */,
+				E21700112E00000100000001 /* APITransportTests.swift */,
 				E22300072E00000100000001 /* VoucherRedemptionTests.swift */,
 				E22300092E00000100000001 /* VoucherApiTests.swift */,
 				E16300072E00000100000001 /* Subscriptions.storekit */,
@@ -470,6 +493,9 @@
 			children = (
 				E9E976112608FD8C951A230A /* Assets.xcassets */,
 				E9E973C71B69A29E23AB9B0D /* Controllers */,
+				E21700132E00000100000001 /* DebugSupport */,
+				E21700032E00000100000001 /* AppDependencies.swift */,
+				E21700052E00000100000001 /* AppComposition.swift */,
 				E9E977DCDBBAEFA016EA4DD1 /* Extensions */,
 				E9E975997A8FE85D76C63200 /* Models */,
 				E1DFEF322D18BFCF001E7AFD /* ObjC.h */,
@@ -882,6 +908,7 @@
 				A10000000000000000000010 /* UserTests.swift in Sources */,
 				E16300042E00000100000001 /* SubscriptionStatusTests.swift in Sources */,
 				E16300062E00000100000001 /* SubscriptionStoreTests.swift in Sources */,
+				E21700122E00000100000001 /* APITransportTests.swift in Sources */,
 				E22300082E00000100000001 /* VoucherRedemptionTests.swift in Sources */,
 				E22300102E00000100000001 /* VoucherApiTests.swift in Sources */,
 			);
@@ -930,6 +957,11 @@
 				E1E32B332D08C00600617B34 /* AssistanceSessionState.swift in Sources */,
 				E1A6F9432D10C00300A28CA4 /* VideoStreamResolution+dimensions.swift in Sources */,
 				E13F5A702D53E3180067CDFD /* NewsletterApi.swift in Sources */,
+				E21700022E00000100000001 /* APITransport.swift in Sources */,
+				E21700042E00000100000001 /* AppDependencies.swift in Sources */,
+				E21700062E00000100000001 /* AppComposition.swift in Sources */,
+				E21700082E00000100000001 /* UITestBackend.swift in Sources */,
+				E21700102E00000100000001 /* SubscriptionEntitlements.swift in Sources */,
 				E9E9785836011CE532198B31 /* OnboardingSheet.swift in Sources */,
 				E1A6F9492D122C3000A28CA4 /* CMVideoDimensions+CustomStringConvertible.swift in Sources */,
 				E9E97D676B5FC0654D0AE376 /* TrailingIconLabelStyle.swift in Sources */,

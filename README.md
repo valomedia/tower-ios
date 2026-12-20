@@ -50,8 +50,20 @@ Screenshots at named checkpoints are retained even when tests pass.
 Open `/tmp/TowerUITests.xcresult` in Xcode,
 select a UI test in the test report,
 and inspect its activity attachments.
-CI publishes the same result bundle and test log in the `ui-test-diagnostics` artifact
-for seven days,
+To export PNGs locally:
+
+```sh
+mkdir -p /tmp/TowerScreenshots
+xcrun xcresulttool export attachments \
+  --path /tmp/TowerUITests.xcresult \
+  --output-path /tmp/TowerScreenshots | tee /tmp/TowerScreenshots/export.log
+python3 scripts/rename-xcresult-attachments.py /tmp/TowerScreenshots
+```
+
+CI uses the shared iOS workflow to publish the exported PNGs
+in the `instrumented-test-screenshots` artifact,
+with readable scenario/checkpoint names.
+The `instrumented-test-results` artifact retains the result bundle for diagnostics,
 including when tests fail.
 
 ### Dependency architecture

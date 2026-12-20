@@ -6,134 +6,35 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  lint:
-    name: Lint
-    runs-on: xcode-27
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install CocoaPods
-        run: |
-          if ! command -v pod >/dev/null 2>&1; then
-            sudo gem install cocoapods --no-document
-          fi
-
-      - name: Install dependencies
-        run: pod install
-
-      - name: Run SwiftLint
-        run: scripts/lint
-
-  build:
-    name: Build
-    runs-on: xcode-27
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install CocoaPods
-        run: |
-          if ! command -v pod >/dev/null 2>&1; then
-            sudo gem install cocoapods --no-document
-          fi
-
-      - name: Install dependencies
-        run: pod install
-
-      - name: Build Debug and Release app
-        run: |
-          set -euo pipefail
-          for configuration in Debug Release; do
-            xcodebuild build \
-              -workspace Tower_iOS.xcworkspace \
-              -scheme Tower_iOS \
-              -configuration "$configuration" \
-              -sdk iphonesimulator \
-              CODE_SIGNING_ALLOWED=NO
-          done
-
-  unit-tests:
-    name: Unit tests
-    runs-on: xcode-27
-    timeout-minutes: 40
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install CocoaPods
-        run: |
-          if ! command -v pod >/dev/null 2>&1; then
-            sudo gem install cocoapods --no-document
-          fi
-
-      - name: Install dependencies
-        run: pod install
-
-      - name: Run unit tests
-        timeout-minutes: 30
-        run: |
-          set -euo pipefail
-          scripts/test -resultBundlePath "$RUNNER_TEMP/TowerUnitTests.xcresult" 2>&1 | tee "$RUNNER_TEMP/TowerUnitTests.log"
-
-      - name: Upload unit-test diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unit-test-diagnostics
-          path: |
-            ${{ runner.temp }}/TowerUnitTests.xcresult
-            ${{ runner.temp }}/TowerUnitTests.log
-          retention-days: 7
-
-  ui-tests:
-    name: UI tests (mocked backend)
-    runs-on: xcode-27
-    timeout-minutes: 40
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install CocoaPods
-        run: |
-          if ! command -v pod >/dev/null 2>&1; then
-            sudo gem install cocoapods --no-document
-          fi
-
-      - name: Install dependencies
-        run: pod install
-
-      - name: Run mocked-backend UI tests
-        timeout-minutes: 30
-        env:
-          TEST_TARGET: Tower_iOSUITests
-        run: |
-          set -euo pipefail
-          scripts/test -resultBundlePath "$RUNNER_TEMP/TowerUITests.xcresult" 2>&1 | tee "$RUNNER_TEMP/TowerUITests.log"
-
-      - name: Upload UI-test screenshots and diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ui-test-diagnostics
-          path: |
-            ${{ runner.temp }}/TowerUITests.xcresult
-            ${{ runner.temp }}/TowerUITests.log
-          retention-days: 7
+  ios:
+    uses: valomedia/github-workflows/.github/workflows/ios-ci.yml@297158e1b44697623210ff27e71dfebbb2e2ec78 # v3.0.0
+    with:
+      runs-on: xcode-27
+      xcode-path: '' # Use the runner's selected Xcode (the image has a versioned Xcode path).
+      install-command: pod install
+      workspace: Tower_iOS.xcworkspace
+      scheme: Tower_iOS
+      simulator-device: iPhone 18 Pro Max
+      lint-command: scripts/lint
+      build-command: |
+        set -euo pipefail
+        for configuration in Debug Release; do
+          xcodebuild build \
+            -workspace "$IOS_CI_WORKSPACE" \
+            -scheme "$IOS_CI_SCHEME" \
+            -configuration "$configuration" \
+            -destination "platform=iOS Simulator,id=${IOS_CI_SIMULATOR_UDID}" \
+            CODE_SIGNING_ALLOWED=NO
+        done
+      unit-test-command: SIMULATOR_ID="$IOS_CI_SIMULATOR_UDID" scripts/test
+      instrumented-test-command: >-
+        TEST_TARGET=Tower_iOSUITests SIMULATOR_ID="$IOS_CI_SIMULATOR_UDID"
+        scripts/test -resultBundlePath "$IOS_CI_RESULT_BUNDLE_PATH"
+        -skip-testing:Tower_iOSUITests/Tower_iOSUITestsLaunchTests
+        -skip-testing:Tower_iOSUITests/Tower_iOSUITests/testLaunchPerformance
+      instrumented-test-screenshots: true
+      instrumented-test-screenshots-command: python3 scripts/rename-xcresult-attachments.py "$IOS_CI_SCREENSHOTS_PATH"

@@ -32,12 +32,12 @@ struct MissingFeatureView: View {
 
     var body: some View {
         NoContentView(
-                title: "In Arbeit",
-                headline: "Diese Funktion befindet sich noch in der Entwicklung",
-                caption: """
-                         Sie haben eine Funktion aufgerufen, an der wir noch arbeiten.  Bitte versuchen Sie es zu \
-                         einem späteren Zeitpunkt erneut.
-                         """)
+                title: NSLocalizedString("In Arbeit", comment: "Unavailable feature title"),
+                headline: NSLocalizedString("Diese Funktion befindet sich noch in der Entwicklung", comment: "Unavailable feature heading"),
+                caption: NSLocalizedString(
+                    "Sie haben eine Funktion aufgerufen, an der wir noch arbeiten. "
+                        + "Bitte versuchen Sie es zu einem späteren Zeitpunkt erneut.",
+                    comment: "Unavailable feature guidance"))
     }
 
 }

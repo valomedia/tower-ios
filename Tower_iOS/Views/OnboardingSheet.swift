@@ -35,13 +35,9 @@ struct OnboardingSheet: View {
         if (!onboardingFailed) {
             NoContentView(
                     image: Image(uiImage: Asset.Assets.mascot.image),
-                    title: "Willkommen bei Tower!",
-                    headline: "Schön, dass Du da bist",
-                    caption: """
-                             Um Dir helfen zu können, benötigen wir Deine Erlaubnis, \
-                             Kamera und Mikrofon an Deinem Handy \
-                             einzuschalten. 
-                            """) {
+                    title: NSLocalizedString("Willkommen bei Tower!", comment: "Welcome heading"),
+                    headline: NSLocalizedString("Schön, dass Du da bist", comment: "Onboarding heading"),
+                    caption: NSLocalizedString("Um Dir helfen zu können, benötigen wir Deine Erlaubnis, Kamera und Mikrofon an Deinem Handy einzuschalten.", comment: "Permission explanation")) {
                 Button {
                     AVAudioSession.sharedInstance().requestRecordPermission { granted in
                         if granted {
@@ -63,15 +59,14 @@ struct OnboardingSheet: View {
             }
         } else {
             NoContentView(
-                    title: "Fehlende Berechtigungen",
-                    headline: "Wir können nicht auf Deine Kamera und Dein Mikrofon zugreifen",
-                    caption: """
-                             Um dich mit einer Assistenz zu verbinden, \
-                             möchten wir auf Deine Kamera und Dein Mikrofon zugreifen. \
-                             Ansonsten ist eine Verbindung nicht möglich. \
-                             Du kannst uns jetzt die Erlaubnis dafür geben. \
-                             Klicke dazu auf den Knopf, um zu den Einstellungen zu gelangen.
-                             """) {
+                    title: NSLocalizedString("Fehlende Berechtigungen", comment: "Permissions heading"),
+                    headline: NSLocalizedString("Wir können nicht auf Deine Kamera und Dein Mikrofon zugreifen", comment: "Missing camera and microphone access"),
+                    caption: NSLocalizedString(
+                        "Um dich mit einer Assistenz zu verbinden, möchten wir auf Deine Kamera und Dein Mikrofon "
+                            + "zugreifen. Ansonsten ist eine Verbindung nicht möglich. "
+                            + "Du kannst uns jetzt die Erlaubnis dafür geben. "
+                            + "Klicke dazu auf den Knopf, um zu den Einstellungen zu gelangen.",
+                        comment: "Permission recovery guidance")) {
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         DispatchQueue.main.async {

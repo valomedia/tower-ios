@@ -188,11 +188,15 @@ private struct PricingTierView: View {
                         .font(.headline)
                 }
 
-                Button(subscriptions.activeTier == tier ? "Aktuelles Abo" : "Abonnieren") {
+                Button(subscriptions.activeTier == tier
+                       ? NSLocalizedString("Aktuelles Abo", comment: "Current subscription")
+                       : NSLocalizedString("Abonnieren", comment: "Subscribe")) {
                     Task { await subscriptions.purchase(tier) }
                 }
                 .accessibilityLabel(
-                    subscriptions.activeTier == tier ? "\(displayName), aktuelles Abo" : "\(displayName) abonnieren"
+                    subscriptions.activeTier == tier
+                        ? String(format: NSLocalizedString("%@, aktuelles Abo", comment: "Current tier accessibility label"), displayName)
+                        : String(format: NSLocalizedString("%@ abonnieren", comment: "Subscribe accessibility label"), displayName)
                 )
                 .buttonStyle(.darkModeAwareProminent)
                 .disabled(product == nil || subscriptions.isProcessingPurchase || subscriptions.activeTier == tier)
@@ -218,10 +222,12 @@ private struct PricingTierView: View {
 
     private var priceText: String {
         guard let product else {
-            return subscriptions.hasLoadedProducts ? "Preis nicht verfügbar" : "Preis wird geladen…"
+            return subscriptions.hasLoadedProducts
+                ? NSLocalizedString("Preis nicht verfügbar", comment: "Unavailable price")
+                : NSLocalizedString("Preis wird geladen…", comment: "Loading price")
         }
-        let prefix = introductoryOfferText == nil ? "" : "Danach "
-        return "\(prefix)\(product.displayPrice) pro Monat"
+        let key = introductoryOfferText == nil ? "%@ pro Monat" : "Danach %@ pro Monat"
+        return String(format: NSLocalizedString(key, comment: "Monthly price"), product.displayPrice)
     }
 
     private var introductoryOfferText: String? {
@@ -230,11 +236,9 @@ private struct PricingTierView: View {
 
         switch offer.paymentMode {
             case .freeTrial:
-                return "\(periodText(for: offer)) kostenlos testen"
-            case .payAsYouGo:
-                return "Einführungspreis: \(offer.displayPrice) für \(periodText(for: offer))"
-            case .payUpFront:
-                return "Einführungspreis: \(offer.displayPrice) für \(periodText(for: offer))"
+                return String(format: NSLocalizedString("%@ kostenlos testen", comment: "Free trial"), periodText(for: offer))
+            case .payAsYouGo, .payUpFront:
+                return String(format: NSLocalizedString("Einführungspreis: %@ für %@", comment: "Introductory offer"), offer.displayPrice, periodText(for: offer))
             default:
                 return nil
         }
@@ -244,11 +248,11 @@ private struct PricingTierView: View {
         let period = offer.period
         let value = period.value * offer.periodCount
         let unit = switch period.unit {
-            case .day: value == 1 ? "Tag" : "Tage"
-            case .week: value == 1 ? "Woche" : "Wochen"
-            case .month: value == 1 ? "Monat" : "Monate"
-            case .year: value == 1 ? "Jahr" : "Jahre"
-            @unknown default: "Zeitraum"
+            case .day: value == 1 ? NSLocalizedString("Tag", comment: "Duration unit") : NSLocalizedString("Tage", comment: "Duration unit")
+            case .week: value == 1 ? NSLocalizedString("Woche", comment: "Duration unit") : NSLocalizedString("Wochen", comment: "Duration unit")
+            case .month: value == 1 ? NSLocalizedString("Monat", comment: "Duration unit") : NSLocalizedString("Monate", comment: "Duration unit")
+            case .year: value == 1 ? NSLocalizedString("Jahr", comment: "Duration unit") : NSLocalizedString("Jahre", comment: "Duration unit")
+            @unknown default: NSLocalizedString("Zeitraum", comment: "Duration unit")
         }
 
         return "\(value) \(unit)"

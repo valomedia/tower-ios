@@ -43,7 +43,7 @@ struct NoContentView<Content: View>: View {
     ///
     init(
             image: Image? = nil,
-            title: String = "Hier gibt es nichts zu sehen",
+            title: String = NSLocalizedString("Hier gibt es nichts zu sehen", comment: "Empty screen title"),
             headline: String,
             caption: String,
             @ViewBuilder content: @escaping () -> Content = EmptyView.init) {

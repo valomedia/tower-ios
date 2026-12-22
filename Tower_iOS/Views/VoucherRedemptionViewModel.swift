@@ -54,7 +54,7 @@ final class VoucherRedemptionViewModel: ObservableObject {
                 return nil
             case .succeeded(let voucher):
                 let expiry = voucher.validUntil.formatted(date: .long, time: .shortened)
-                return "Gutschein „\(voucher.name)“ eingelöst. Gültig bis \(expiry)."
+                return String(format: NSLocalizedString("Gutschein „%@“ eingelöst. Gültig bis %@.", comment: "Voucher success"), voucher.name, expiry)
             case .failed(let message):
                 return message
         }
@@ -78,7 +78,7 @@ final class VoucherRedemptionViewModel: ObservableObject {
         guard canSubmit else { return }
         let submittedCode = normalizedCode
         guard submittedCode.range(of: #"^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$"#, options: .regularExpression) != nil else {
-            phase = .failed("Bitte gib einen gültigen Gutscheincode im Format ABCD-2345 ein.")
+            phase = .failed(NSLocalizedString("Bitte gib einen gültigen Gutscheincode im Format ABCD-2345 ein.", comment: "Voucher validation"))
             return
         }
         phase = .submitting
@@ -88,19 +88,22 @@ final class VoucherRedemptionViewModel: ObservableObject {
             phase = .succeeded(voucher)
         }
         catch TowerError.missingCredentials {
-            phase = .failed("Deine Anmeldung ist noch nicht abgeschlossen. Bitte starte die App neu.")
+            phase = .failed(NSLocalizedString("Deine Anmeldung ist noch nicht abgeschlossen. Bitte starte die App neu.", comment: "Voucher error"))
         }
         catch TowerError.badRequest {
-            phase = .failed("Der Gutscheincode wurde nicht akzeptiert. Bitte prüfe deine Eingabe.")
+            phase = .failed(NSLocalizedString("Der Gutscheincode wurde nicht akzeptiert. Bitte prüfe deine Eingabe.", comment: "Voucher error"))
         }
         catch TowerError.notFound {
-            phase = .failed("Dieser Gutschein wurde nicht gefunden, ist abgelaufen oder wurde bereits eingelöst.")
+            phase = .failed(NSLocalizedString("Dieser Gutschein wurde nicht gefunden, ist abgelaufen oder wurde bereits eingelöst.", comment: "Voucher error"))
         }
         catch {
             // Cancellation, decoding errors and transport failures all leave the outcome uncertain.
             phase = .failed(
-                "Die Einlösung konnte nicht bestätigt werden. Der Gutschein wurde möglicherweise bereits eingelöst. "
-                + "Bitte wende dich bei Unklarheiten an den Support."
+                NSLocalizedString(
+                    "Die Einlösung konnte nicht bestätigt werden. "
+                        + "Der Gutschein wurde möglicherweise bereits eingelöst. "
+                        + "Bitte wende dich bei Unklarheiten an den Support.",
+                    comment: "Uncertain voucher outcome")
             )
         }
     }

@@ -65,11 +65,12 @@ struct CallSheet: View {
                             Task { @MainActor in
                                 env.errorWrapper = ErrorWrapper(
                                     error: error,
-                                    guidance: """
-                                        Bitte versuche es noch einmal. Meistens tritt dieses Problem bei einer \
-                                        schlechten Netzwerkverbindung auf. Eventuell musst du in ein anderes \
-                                        Netzwerk wechseln, oder an einen Ort gehen, wo der Empfang besser ist.
-                                        """)
+                                    guidance: NSLocalizedString(
+                                        "Bitte versuche es noch einmal. "
+                                            + "Meistens tritt dieses Problem bei einer schlechten Netzwerkverbindung auf. "
+                                            + "Eventuell musst du in ein anderes Netzwerk wechseln, oder an einen Ort "
+                                            + "gehen, wo der Empfang besser ist.",
+                                        comment: "Call error guidance"))
                             }
                         }
                     )
@@ -106,9 +107,9 @@ struct CallSheet: View {
     private func updateStatus(_: Any) {
         statusMessage = switch controller.queuePosition {
             case nil: controller.sessionState.localizedDescription
-            case 0: "Wir sind gleich für dich da"
-            case 1: "Eine Person vor dir"
-            default: "\(controller.queuePosition!) Personen vor dir"
+            case 0: NSLocalizedString("Wir sind gleich für dich da", comment: "First in queue")
+            case 1: NSLocalizedString("Eine Person vor dir", comment: "Second in queue")
+            default: String(format: NSLocalizedString("%d Personen vor dir", comment: "People ahead in queue"), controller.queuePosition!)
         }
     }
 

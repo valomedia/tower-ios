@@ -30,9 +30,9 @@ struct WhatsNewView: View {
         Group {
             if WhatsNewEntry.all.isEmpty {
                 NoContentView(
-                    title: "Keine Neuigkeiten",
-                    headline: "Es gibt noch keine Einträge",
-                    caption: "Sobald es Neuigkeiten gibt, findest du sie hier."
+                    title: NSLocalizedString("Keine Neuigkeiten", comment: "Empty news title"),
+                    headline: NSLocalizedString("Es gibt noch keine Einträge", comment: "Empty news heading"),
+                    caption: NSLocalizedString("Sobald es Neuigkeiten gibt, findest du sie hier.", comment: "Empty news guidance")
                 )
             } else {
                 ScrollView {

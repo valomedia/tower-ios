@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E21200010000000000000001 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = E21200020000000000000001 /* Localizable.strings */; };
+		E21200050000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E21200060000000000000001 /* InfoPlist.strings */; };
 		1420B18B2DC3BE3C00FA491B /* ContactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1420B18A2DC3BE3400FA491B /* ContactView.swift */; };
 		14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 14574E082DD610C9000BB638 /* camera-switch-tone.mp3 */; };
 		14574E0B2DD61218000BB638 /* AVPlayerItem+cameraSwitchTone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14574E0A2DD611F2000BB638 /* AVPlayerItem+cameraSwitchTone.swift */; };
@@ -160,6 +162,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		E21200030000000000000001 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E21200040000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E21200070000000000000001 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		E21200080000000000000001 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		1270353A5A25954DBD14923E /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		12951A18D2A6A277AC687368 /* Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; path = "Target Support Files/Pods-Tower_iOS-Tower_iOSUITests/Pods-Tower_iOS-Tower_iOSUITests.release.xcconfig"; sourceTree = "<group>"; };
 		1420B18A2DC3BE3400FA491B /* ContactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactView.swift; sourceTree = "<group>"; };
@@ -479,6 +485,8 @@
 				E1AFBBF82A333D77004E8A3C /* project_fonts */,
 				E9E978DE77FD2723E26B3CDE /* Resources */,
 				E1D03DA929DDE2510061E831 /* Settings.bundle */,
+				E21200020000000000000001 /* Localizable.strings */,
+				E21200060000000000000001 /* InfoPlist.strings */,
 				E9E97B8B66372C78A442F83F /* swiftgen.sh */,
 				E9E9742C24106EEB45A99FFB /* swiftgen.yml */,
 				E9E9739962E5C94DE982482A /* swiftgenInputFiles.xcfilelist */,
@@ -586,6 +594,27 @@
 		};
 /* End PBXGroup section */
 
+/* Begin PBXVariantGroup section */
+		E21200020000000000000001 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E21200030000000000000001 /* de */,
+				E21200040000000000000001 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		E21200060000000000000001 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				E21200070000000000000001 /* de */,
+				E21200080000000000000001 /* en */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
 /* Begin PBXNativeTarget section */
 		E9E978608E44AE9D8B99A1CE /* Tower_iOSTests */ = {
 			isa = PBXNativeTarget;
@@ -674,6 +703,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				de,
+				en,
 			);
 			mainGroup = E9E9760709A79B2745E1F42B;
 			packageReferences = (
@@ -715,6 +745,8 @@
 				E9E97F39E2ED8B908232E0A3 /* Preview Assets.xcassets in Resources */,
 				14574E092DD610C9000BB638 /* camera-switch-tone.mp3 in Resources */,
 				E1D03DAA29DDE2510061E831 /* Settings.bundle in Resources */,
+				E21200010000000000000001 /* Localizable.strings in Resources */,
+				E21200050000000000000001 /* InfoPlist.strings in Resources */,
 				E9E97DC5146A1DC309049ABA /* Assets.stencil in Resources */,
 				E9E976F42D1E4BAA7BAAF7BE /* Settings.stencil in Resources */,
 				E9E9703F5A4E3253CBF969A2 /* Strings.stencil in Resources */,

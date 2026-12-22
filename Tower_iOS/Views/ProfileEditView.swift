@@ -111,7 +111,9 @@ struct ProfileEditView: View {
                     HStack {
                         Spacer()
                         Label(
-                            hasSaved && !hasUnsavedChanges ? "Gesichert" : "Sichern",
+                            hasSaved && !hasUnsavedChanges
+                                ? NSLocalizedString("Gesichert", comment: "Profile saved")
+                                : NSLocalizedString("Sichern", comment: "Save profile"),
                             systemImage: hasSaved && !hasUnsavedChanges ? "checkmark.circle" : "checkmark"
                         ).labelStyle(.trailingIcon)
                         Spacer()

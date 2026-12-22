@@ -1,0 +1,21 @@
+/* Copyright (c) 2026 valo.media GmbH. All rights reserved. */
+"ZUGANGSDATEN" = "ZUGANGSDATEN";
+"Server" = "Server";
+"BENUTZERPROFIL" = "BENUTZERPROFIL";
+"Vorname" = "Vorname";
+"Nachname" = "Nachname";
+"Geschlecht" = "Geschlecht";
+"Männlich" = "Männlich";
+"Weiblich" = "Weiblich";
+"Divers" = "Divers";
+"Keine Angabe" = "Keine Angabe";
+"Geburtsdatum (TT.MM.JJJJ)" = "Geburtsdatum (TT.MM.JJJJ)";
+"Telefon" = "Telefon";
+"Email" = "Email";
+"DEBUG INFO" = "DEBUG INFO";
+"Nutzer-ID" = "Nutzer-ID";
+"APP INFO" = "APP INFO";
+"Name" = "Name";
+"Identifier" = "Identifier";
+"Version" = "Version";
+"Build" = "Build";

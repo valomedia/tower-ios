@@ -43,9 +43,9 @@ enum Gender: String, Codable, CustomStringConvertible {
     ///
     var localizedDescription: String {
         switch self {
-        case .male: return "Männlich"
-        case .female: return "Weiblich"
-        case .other: return "Divers"
+        case .male: return NSLocalizedString("Männlich", comment: "Gender")
+        case .female: return NSLocalizedString("Weiblich", comment: "Gender")
+        case .other: return NSLocalizedString("Divers", comment: "Gender")
         }
     }
 

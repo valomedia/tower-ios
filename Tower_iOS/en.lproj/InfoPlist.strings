@@ -1,0 +1,5 @@
+/* Copyright (c) 2026 valo.media GmbH. All rights reserved. */
+"NSCameraUsageDescription" = "This app uses the camera to show assistants your surroundings.";
+"NSLocalNetworkUsageDescription" = "Connect to wireless headphones or speakerphones.";
+"NSLocationWhenInUseUsageDescription" = "This app uses location services to share your current location with assistants.";
+"NSMicrophoneUsageDescription" = "This app uses the microphone so you can communicate with assistants.";

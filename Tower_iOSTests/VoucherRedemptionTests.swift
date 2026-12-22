@@ -65,8 +65,21 @@ final class VoucherRedemptionTests: XCTestCase {
             await model.redeem()
             XCTAssertEqual(model.code, code)
             XCTAssertFalse(model.isSubmitting)
-            XCTAssertTrue(model.message?.contains("Format ABCD-2345") == true)
+            XCTAssertEqual(model.message, NSLocalizedString("Bitte gib einen gültigen Gutscheincode im Format ABCD-2345 ein.", comment: "Voucher validation"))
         }
+    }
+
+    @MainActor
+    func testEnglishVoucherValidationMessage() async {
+        XCTAssertEqual(Bundle.main.preferredLocalizations.first, "en")
+        let model = VoucherRedemptionViewModel { _ in
+            XCTFail("Invalid input must not reach the backend")
+            throw TowerError.unexpectedError
+        }
+        model.code = "INVALID"
+        await model.redeem()
+
+        XCTAssertEqual(model.message, "Enter a valid voucher code in the format ABCD-2345.")
     }
 
     @MainActor
@@ -139,8 +152,7 @@ final class VoucherRedemptionTests: XCTestCase {
         XCTAssertEqual(requests, 1)
         XCTAssertEqual(model.code, "ABCD-2345")
         XCTAssertTrue(model.canSubmit)
-        XCTAssertTrue(model.message?.contains("bereits eingelöst") == true)
-        XCTAssertFalse(model.message?.contains("Hilfegesuch") == true)
+        XCTAssertEqual(model.message, NSLocalizedString("Dieser Gutschein wurde nicht gefunden, ist abgelaufen oder wurde bereits eingelöst.", comment: "Voucher error"))
 
         await model.redeem()
         XCTAssertEqual(requests, 2)
@@ -150,15 +162,15 @@ final class VoucherRedemptionTests: XCTestCase {
     @MainActor
     func testMissingIdentityAndBadRequestHaveActionableMessages() async {
         let cases: [(TowerError, String)] = [
-            (.missingCredentials, "Anmeldung"),
-            (.badRequest, "prüfe deine Eingabe")
+            (.missingCredentials, "Deine Anmeldung ist noch nicht abgeschlossen. Bitte starte die App neu."),
+            (.badRequest, "Der Gutscheincode wurde nicht akzeptiert. Bitte prüfe deine Eingabe.")
         ]
         for (error, expectedMessage) in cases {
             let model = VoucherRedemptionViewModel { _ in throw error }
             model.code = "ABCD-2345"
             await model.redeem()
 
-            XCTAssertTrue(model.message?.contains(expectedMessage) == true)
+            XCTAssertEqual(model.message, NSLocalizedString(expectedMessage, comment: "Voucher error"))
             XCTAssertFalse(model.isSubmitting)
             XCTAssertEqual(model.code, "ABCD-2345")
         }
@@ -183,8 +195,13 @@ final class VoucherRedemptionTests: XCTestCase {
             XCTAssertEqual(requests, 1)
             XCTAssertTrue(model.canSubmit)
             XCTAssertEqual(model.code, "ABCD-2345")
-            XCTAssertTrue(model.message?.contains("nicht bestätigt") == true)
-            XCTAssertTrue(model.message?.contains("möglicherweise bereits eingelöst") == true)
+            XCTAssertEqual(
+                model.message,
+                NSLocalizedString(
+                    "Die Einlösung konnte nicht bestätigt werden. "
+                        + "Der Gutschein wurde möglicherweise bereits eingelöst. "
+                        + "Bitte wende dich bei Unklarheiten an den Support.",
+                    comment: "Uncertain voucher outcome"))
         }
     }
 

@@ -66,17 +66,17 @@ enum AssistanceSessionState: CustomStringConvertible {
         }
     }
 
-    /// A description of the state in German.
+    /// A description of the state in the current app language.
     ///
     var localizedDescription: String {
         switch self {
         case .none: return ""
-        case .initializing: return "Verbindung herstellen…"
-        case .waiting: return "Warten auf Assistenz…"
-        case .connecting: return "Anrufaufbau…"
-        case .connected: return "Verbunden"
-        case .onHold: return "Anruf wird gehalten…"
-        case .disconnected: return "Verbindung getrennt"
+        case .initializing: return NSLocalizedString("Verbindung herstellen…", comment: "Session status")
+        case .waiting: return NSLocalizedString("Warten auf Assistenz…", comment: "Session status")
+        case .connecting: return NSLocalizedString("Anrufaufbau…", comment: "Session status")
+        case .connected: return NSLocalizedString("Verbunden", comment: "Session status")
+        case .onHold: return NSLocalizedString("Anruf wird gehalten…", comment: "Session status")
+        case .disconnected: return NSLocalizedString("Verbindung getrennt", comment: "Session status")
         }
     }
 

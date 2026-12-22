@@ -71,7 +71,7 @@ enum PricingTier: String, CaseIterable, Identifiable {
 
     /// Local description used while StoreKit data is unavailable.
     var fallbackDescription: String {
-        "\(includedMinutes) Minuten Fernassistenz pro Monat"
+        String(format: NSLocalizedString("%d Minuten Fernassistenz pro Monat", comment: "Subscription fallback description"), includedMinutes)
     }
 
     /// Asset catalog image name for the tier artwork.

@@ -95,11 +95,11 @@ enum CallQualityLevel: Int, Codable, CaseIterable {
     ///
     var localizedDescription: String {
         switch self {
-        case .veryLow: return "Sehr niedrig"
-        case .low: return "Niedrig"
-        case .medium: return "Mittel"
-        case .high: return "Hoch"
-        case .veryHigh: return "Sehr hoch"
+        case .veryLow: return NSLocalizedString("Sehr niedrig", comment: "Call quality")
+        case .low: return NSLocalizedString("Niedrig", comment: "Call quality")
+        case .medium: return NSLocalizedString("Mittel", comment: "Call quality")
+        case .high: return NSLocalizedString("Hoch", comment: "Call quality")
+        case .veryHigh: return NSLocalizedString("Sehr hoch", comment: "Call quality")
         }
     }
 

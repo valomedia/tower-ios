@@ -57,11 +57,13 @@ struct OpeningHoursSheet: View {
         NavigationView {
             NoContentView(
                 image: Image(uiImage: Asset.Assets.logo.image),
-                title: "Willkommen bei Tower!",
+                title: NSLocalizedString("Willkommen bei Tower!", comment: "Welcome heading"),
                 headline: openingHours,
-                caption: "Wir arbeiten daran, diese Zeiten weiter auszubauen. " +
-                    "Wenn du jetzt einen Termin mit uns hast, gehe auf Weiter. " +
-                    "Ansonsten kannst du hier direkt deinen persönlichen Termin vereinbaren."
+                caption: NSLocalizedString(
+                    "Wir arbeiten daran, diese Zeiten weiter auszubauen. "
+                        + "Wenn du jetzt einen Termin mit uns hast, gehe auf Weiter. "
+                        + "Ansonsten kannst du hier direkt deinen persönlichen Termin vereinbaren.",
+                    comment: "Appointment guidance")
             ) {
                 VStack(spacing: 16) {
                     Button {

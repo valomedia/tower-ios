@@ -57,8 +57,10 @@ final class SubscriptionStore: ObservableObject {
         switch trial {
             case .notStarted: return ""
             case .active(let days):
-                return days == 1 ? "Testphase: noch 1 Tag" : "Testphase: noch \(days) Tage"
-            case .expired: return "Kostenlos"
+                return days == 1
+                    ? NSLocalizedString("Testphase: noch 1 Tag", comment: "Trial status")
+                    : String(format: NSLocalizedString("Testphase: noch %d Tage", comment: "Trial status"), days)
+            case .expired: return NSLocalizedString("Kostenlos", comment: "Free subscription status")
         }
     }
 
@@ -115,11 +117,11 @@ final class SubscriptionStore: ObservableObject {
                 .filter { $0.type == .autoRenewable }
             products = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
             productError = loaded.count == PricingTier.allCases.count
-                ? nil : "Einige App Store Preise sind gerade nicht verfügbar."
+                ? nil : NSLocalizedString("Einige App Store Preise sind gerade nicht verfügbar.", comment: "StoreKit error")
             await refreshIntroductoryEligibility()
         }
         catch {
-            productError = "Die Preise konnten gerade nicht geladen werden. Bitte versuche es später erneut."
+            productError = NSLocalizedString("Die Preise konnten gerade nicht geladen werden. Bitte versuche es später erneut.", comment: "StoreKit error")
         }
     }
 
@@ -148,7 +150,7 @@ final class SubscriptionStore: ObservableObject {
         activeTier = tiers.max { $0.includedMinutes < $1.includedMinutes }
         hasLoadedEntitlements = !verificationFailed
         if verificationFailed {
-            billingMessage = "Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her."
+            billingMessage = NSLocalizedString("Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her.", comment: "StoreKit error")
         }
     }
 
@@ -164,14 +166,14 @@ final class SubscriptionStore: ObservableObject {
                 case .userCancelled:
                     break
                 case .pending:
-                    billingMessage = "Der Kauf wartet auf Bestätigung. Du kannst TOWER weiterhin kostenlos nutzen."
+                    billingMessage = NSLocalizedString("Der Kauf wartet auf Bestätigung. Du kannst TOWER weiterhin kostenlos nutzen.", comment: "Pending purchase")
                 @unknown default:
-                    billingMessage = "Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut."
+                    billingMessage = NSLocalizedString("Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.", comment: "StoreKit error")
             }
         }
         catch StoreKitError.userCancelled { }
         catch {
-            billingMessage = "Der Kauf ist fehlgeschlagen. Bitte versuche es erneut."
+            billingMessage = NSLocalizedString("Der Kauf ist fehlgeschlagen. Bitte versuche es erneut.", comment: "StoreKit error")
         }
     }
 
@@ -186,20 +188,20 @@ final class SubscriptionStore: ObservableObject {
             await refresh()
             if hasLoadedEntitlements {
                 billingMessage = activeTier == nil
-                    ? "Es wurde kein aktives Abonnement gefunden."
-                    : "Dein Abonnement wurde wiederhergestellt."
+                    ? NSLocalizedString("Es wurde kein aktives Abonnement gefunden.", comment: "Purchase restoration")
+                    : NSLocalizedString("Dein Abonnement wurde wiederhergestellt.", comment: "Purchase restoration")
             }
             await refreshIntroductoryEligibility()
         }
         catch StoreKitError.userCancelled { }
         catch {
-            billingMessage = "Käufe konnten nicht wiederhergestellt werden. Bitte versuche es erneut."
+            billingMessage = NSLocalizedString("Käufe konnten nicht wiederhergestellt werden. Bitte versuche es erneut.", comment: "StoreKit error")
         }
     }
 
     private func process(_ result: VerificationResult<StoreKit.Transaction>) async {
         guard case .verified(let transaction) = result else {
-            billingMessage = "Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her."
+            billingMessage = NSLocalizedString("Dein Kauf konnte nicht verifiziert werden. Bitte stelle deine Käufe erneut her.", comment: "StoreKit error")
             return
         }
         guard PricingTier.allCases.contains(where: { $0.productID == transaction.productID }) else { return }

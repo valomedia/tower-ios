@@ -30,15 +30,14 @@ struct UpdatePrompt: View {
     var body: some View {
         NavigationView {
             NoContentView(
-                title: "Deine App benötigt ein Update",
-                headline: "Bitte aktualisiere TOWER Assist über den App Store, bevor du einen Anruf startest",
-                caption:
-                    """
-                    Wir arbeiten kontinuierlich daran, unser Angebot zu verbessen. Gelegentlich ist es dafür \
-                    notwendig, die App zu aktualisieren. Um die App zu aktualisieren, musst du zum App Store gehen und \
-                    dort auf „aktualisieren“ tippen. Bevor du deine App aktualisiert hast, kannst du leider keinen \
-                    Anruf starten.
-                    """
+                title: NSLocalizedString("Deine App benötigt ein Update", comment: "Update title"),
+                headline: NSLocalizedString("Bitte aktualisiere TOWER Assist über den App Store, bevor du einen Anruf startest", comment: "Update heading"),
+                caption: NSLocalizedString(
+                    "Wir arbeiten kontinuierlich daran, unser Angebot zu verbessen. "
+                        + "Gelegentlich ist es dafür notwendig, die App zu aktualisieren. "
+                        + "Um die App zu aktualisieren, musst du zum App Store gehen und dort auf „aktualisieren“ "
+                        + "tippen. Bevor du deine App aktualisiert hast, kannst du leider keinen Anruf starten.",
+                    comment: "Update instructions")
             ) {
                 Button {
                     if let url = URL(string: "https://apps.apple.com/app/tower-fernassistenz/id6450928033") {

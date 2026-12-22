@@ -22,6 +22,11 @@
               "description": "20 Minuten Fernassistenz pro Monat",
               "displayName": "Mini",
               "locale": "de_DE"
+            },
+            {
+              "description": "20 minutes of remote assistance per month",
+              "displayName": "Mini",
+              "locale": "en_US"
             }
           ],
           "productID": "media.valo.towerios.mini.1month.1",
@@ -43,6 +48,11 @@
               "description": "50 Minuten Fernassistenz pro Monat",
               "displayName": "Basic",
               "locale": "de_DE"
+            },
+            {
+              "description": "50 minutes of remote assistance per month",
+              "displayName": "Basic",
+              "locale": "en_US"
             }
           ],
           "productID": "media.valo.towerios.basic.1month.1",
@@ -64,6 +74,11 @@
               "description": "100 Minuten Fernassistenz pro Monat",
               "displayName": "Power",
               "locale": "de_DE"
+            },
+            {
+              "description": "100 minutes of remote assistance per month",
+              "displayName": "Power",
+              "locale": "en_US"
             }
           ],
           "productID": "media.valo.towerios.power.1month.1",

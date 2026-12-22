@@ -38,8 +38,8 @@ struct ContentView: View {
                     .accessibility(hidden: true)
                 Text(
                     UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory
-                        ? "Verbinden…"
-                        : "Verbindung wird hergestellt…")
+                        ? NSLocalizedString("Verbinden…", comment: "Accessible connection status")
+                        : NSLocalizedString("Verbindung wird hergestellt…", comment: "Connection status"))
                     .opacity(isConnected ? 0 : 1)
                     .accessibilityHidden(isConnected)
                 Button {
@@ -241,11 +241,12 @@ struct ContentView: View {
                 Task { @MainActor in
                     env.errorWrapper = ErrorWrapper(
                         error: error,
-                        guidance: """
-                            Bitte überprüfe, ob du mit dem Internet verbunden bist. Wenn das Problem nicht an deiner \
-                            Internetverbindung liegt, gibt es möglicherweise ein vorrübergehendes Problem mit dem \
-                            Fernassistenz-Service. In diesem Fall versuche es bitte später noch einmal.
-                            """)
+                        guidance: NSLocalizedString(
+                            "Bitte überprüfe, ob du mit dem Internet verbunden bist. "
+                                + "Wenn das Problem nicht an deiner Internetverbindung liegt, gibt es möglicherweise "
+                                + "ein vorrübergehendes Problem mit dem Fernassistenz-Service. "
+                                + "In diesem Fall versuche es bitte später noch einmal.",
+                            comment: "Network error guidance"))
                 }
             }
         }

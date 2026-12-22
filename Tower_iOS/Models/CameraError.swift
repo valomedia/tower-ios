@@ -51,17 +51,17 @@ enum CameraError: Error, LocalizedError, CustomStringConvertible {
     public var errorDescription: String? {
         switch self {
         case .unavailable:
-            return "Kamera nicht verfügbar"
+            return NSLocalizedString("Kamera nicht verfügbar", comment: "Camera error")
         case .unauthorized:
-            return "Kamerazugriff nicht authorisiert"
+            return NSLocalizedString("Kamerazugriff nicht authorisiert", comment: "Camera error")
         case .configurationFailure:
-            return "Kamerakonfiguration fehlgeschlagen"
+            return NSLocalizedString("Kamerakonfiguration fehlgeschlagen", comment: "Camera error")
         case .codecUnavailable:
-            return "Codec nicht verfügbar"
+            return NSLocalizedString("Codec nicht verfügbar", comment: "Camera error")
         case .exportFailed:
-            return "Export fehlgeschlagen"
+            return NSLocalizedString("Export fehlgeschlagen", comment: "Camera error")
         case .unexpectedError:
-            return "Unerwarteter Fehler"
+            return NSLocalizedString("Unerwarteter Fehler", comment: "Camera error")
         }
     }
 

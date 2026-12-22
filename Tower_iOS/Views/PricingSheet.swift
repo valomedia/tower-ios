@@ -43,11 +43,13 @@ struct PricingSheet: View {
         NavigationView {
             PricingView {
                 VStack(alignment: .leading, spacing: Layout.headerSpacing) {
-                    Text(hasExpired ? "Deine kostenlose Testphase ist beendet" : "Deine kostenlose Testphase läuft")
+                    Text(hasExpired
+                         ? NSLocalizedString("Deine kostenlose Testphase ist beendet", comment: "Trial ended")
+                         : NSLocalizedString("Deine kostenlose Testphase läuft", comment: "Trial started"))
                         .font(.title.bold())
                     Text(hasExpired
-                         ? "Wähle ein Abo oder nutze TOWER weiterhin kostenlos. Anrufe bleiben möglich."
-                         : "Du bist jetzt auf der \(SubscriptionStatus.trialDays)-tägigen kostenlosen Testphase.")
+                         ? NSLocalizedString("Wähle ein Abo oder nutze TOWER weiterhin kostenlos. Anrufe bleiben möglich.", comment: "Trial ended guidance")
+                         : String(format: NSLocalizedString("Du bist jetzt auf der %d-tägigen kostenlosen Testphase.", comment: "Trial started guidance"), SubscriptionStatus.trialDays))
                     Text("Alle Abos laufen monatlich und ergänzen dein kostenloses Minutenkontingent.")
                         .foregroundStyle(.secondary)
                 }
@@ -55,7 +57,9 @@ struct PricingSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(hasExpired ? "Später entscheiden" : "Weiter")
+                    Text(hasExpired
+                         ? NSLocalizedString("Später entscheiden", comment: "Defer subscription")
+                         : NSLocalizedString("Weiter", comment: "Continue"))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.darkModeAwareProminent)

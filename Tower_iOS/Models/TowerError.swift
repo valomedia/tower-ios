@@ -75,19 +75,19 @@ enum TowerError: Error, LocalizedError, CustomStringConvertible {
     public var errorDescription: String? {
         switch self {
         case .invalidEndpoint:
-            return "Server-URL ungültig"
+            return NSLocalizedString("Server-URL ungültig", comment: "API error")
         case .missingCredentials:
-            return "Zugangsdaten fehlen"
+            return NSLocalizedString("Zugangsdaten fehlen", comment: "API error")
         case .badRequest:
-            return "Clientfehler"
+            return NSLocalizedString("Clientfehler", comment: "API error")
         case .badCredentials:
-            return "Zugangsdaten falsch"
+            return NSLocalizedString("Zugangsdaten falsch", comment: "API error")
         case .notFound:
-            return "Hilfegesuch nicht gefunden"
+            return NSLocalizedString("Hilfegesuch nicht gefunden", comment: "API error")
         case .serverError:
-            return "Serverfehler"
+            return NSLocalizedString("Serverfehler", comment: "API error")
         case .unexpectedError:
-            return "Unerwarteter Fehler"
+            return NSLocalizedString("Unerwarteter Fehler", comment: "API error")
         }
     }
 

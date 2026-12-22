@@ -21,11 +21,14 @@
 #
 # Set SIMULATOR_ID to use a simulator other than the default device.
 # Arguments are passed to the xcodebuild invocation that runs the full suite.
+# Run the full suite in English so localized output assertions cannot silently skip.
 #
 
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+scripts/check-localizations
 
 readonly simulator_name="iPhone 18 Pro Max"
 
@@ -79,4 +82,4 @@ xcodebuild test-without-building "${xcodebuild_arguments[@]}" \
   -only-testing:Tower_iOSTests/SubscriptionStoreTests/testThrownCancellationDoesNotGrantEntitlementOrShowError \
   || echo "StoreKit priming run failed; continuing with the full run." >&2
 
-exec xcodebuild test-without-building "${xcodebuild_arguments[@]}" -only-testing:Tower_iOSTests "$@"
+exec xcodebuild test-without-building "${xcodebuild_arguments[@]}" -testLanguage en -only-testing:Tower_iOSTests "$@"

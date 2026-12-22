@@ -1,0 +1,5 @@
+/* Copyright (c) 2026 valo.media GmbH. All rights reserved. */
+"NSCameraUsageDescription" = "Diese App benutzt die Kamera, um den Assistent:innen die Umgebung zu zeigen.";
+"NSLocalNetworkUsageDescription" = "Hiermit kannst du dich mit drahtlosen Kopfhörern oder Freisprecheinrichtungen verbinden.";
+"NSLocationWhenInUseUsageDescription" = "Diese App benutzt Ortungsdienste, um den Assistent:innen den aktuellen Standort mitzuteilen.";
+"NSMicrophoneUsageDescription" = "Diese App benutzt das Mikrofon, um die Kommunikation mit den Assistent:innen zu ermöglichen.";

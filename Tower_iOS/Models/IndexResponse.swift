@@ -128,7 +128,9 @@ struct OpeningHoursInfo: Codable {
     ///
     var schedule: [(Date, String?)]
 
-    /// The human-readable description of the opening hours.
+    /// The human-readable description of the opening hours, supplied in German by the API.
+    ///
+    /// The app displays this German text unchanged in both app languages.
     ///
     var description: String
 

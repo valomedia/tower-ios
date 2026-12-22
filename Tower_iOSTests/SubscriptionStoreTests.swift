@@ -71,8 +71,16 @@ final class SubscriptionStoreTests: XCTestCase {
         try session.refundTransaction(identifier: transaction.identifier)
         try await waitForTier(nil, in: store)
 
-        XCTAssertEqual(store.profileDescription, "Kostenlos")
+        XCTAssertEqual(store.profileDescription, NSLocalizedString("Kostenlos", comment: "Free subscription status"))
         XCTAssertEqual(store.pricingPrompt, .trialExpired)
+    }
+
+    @MainActor
+    func testEnglishFreeSubscriptionDescription() throws {
+        XCTAssertEqual(Bundle.main.preferredLocalizations.first, "en")
+        let store = try makeStore()
+
+        XCTAssertEqual(store.profileDescription, "Free")
     }
 
     @MainActor

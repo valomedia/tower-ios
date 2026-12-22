@@ -37,7 +37,7 @@ struct ErrorView: View {
     var body: some View {
         NavigationView {
             NoContentView(
-                title: "Es ist ein Fehler aufgetreten!",
+                title: NSLocalizedString("Es ist ein Fehler aufgetreten!", comment: "Error title"),
                 headline: errorWrapper.error.localizedDescription,
                 caption: errorWrapper.guidance
             ) {
@@ -97,7 +97,7 @@ class ErrorView_Previews: PreviewProvider {
     /// The Error and guidance to display in the preview.
     ///
     static var wrapper: ErrorWrapper {
-        ErrorWrapper(error: SampleError.errorRequired, guidance: "Sie können diesen Fehler gefahrlos ignorieren.")
+        ErrorWrapper(error: SampleError.errorRequired, guidance: NSLocalizedString("Sie können diesen Fehler gefahrlos ignorieren.", comment: "Preview error guidance"))
     }
 
     static var previews: some View {
